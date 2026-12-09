@@ -6,6 +6,7 @@ import {
 import { sounds } from './sound.js';
 import { setupMenu } from './menu.js';
 import { setupGuide } from './guide.js';
+import { setupSandbox } from './sandbox.js';
 import { RULER_INFO } from './rulers.js';
 import { gameToText } from './notation.js';
 // The bot never answers faster than this, so its move doesn't appear instantly.
@@ -26,7 +27,7 @@ class ChessUI {
         this.elements = elements;
         this.settings = settings;
         this.bottomColor = WHITE;   // which side is drawn at the bottom of the screen
-        this.botColor = BLACK;      // the side the bot plays, or null for two players on one screen
+        this.bots = { white: false, black: true };   // which sides the bot plays (none, one or both)
         this.botTimer = null;
         this.botRequest = 0;        // numbers each question to the bot, so stale answers are ignored
         this.paused = false;        // while paused, the bot's answer is held until resume()
@@ -39,24 +40,38 @@ class ChessUI {
 
     newGame() {
         // Every position is kept, which makes undo and move history straightforward later.
-        this.history = [createInitialState(this.settings)];
-        this.moves = [];   // moves[i] leads from history[i] to history[i + 1]
+        this.loadPositions([createInitialState(this.settings)], []);
+    }
+
+    // states[0] is the start, and moves[i] leads from states[i] to states[i + 1].
+    loadPositions(states, moves) {
+        this.stopBot();
+        this.history = states;
+        this.moves = moves;
         this.clearSelection();
         this.update();
     }
 
-    // A new game as white (at the bottom) against the bot as black.
-    startGame(settings) {
-        this.settings = settings;
-        this.bottomColor = WHITE;
-        this.botColor = BLACK;
-        this.newGame();
+    // A new game. bots says which sides the bot plays: by default the player is white
+    // and the bot black. The side you play is drawn at the bottom (white if you play
+    // both or neither). A game copied earlier can be continued with `game`, the
+    // result of gameFromText; its settings come with it.
+    startGame(settings, { bots = { white: false, black: true }, game = null } = {}) {
+        this.settings = game ? game.settings : settings;
+        this.bots = { ...bots };
+        this.bottomColor = bots.white && !bots.black ? BLACK : WHITE;
+        if (game) this.loadPositions([...game.states], [...game.moves]);
+        else this.newGame();
+    }
+
+    isBot(color) {
+        return this.bots[color];
     }
 
     // Asks the bot for a move when it's its turn.
     scheduleBotMove() {
         this.stopBot();
-        if (this.status.result !== 'playing' || this.state.turn !== this.botColor) return;
+        if (this.status.result !== 'playing' || !this.isBot(this.state.turn)) return;
         this.botAskedAt = performance.now();
         this.botWorker.postMessage({ id: this.botRequest, state: this.state });
     }
@@ -132,13 +147,15 @@ class ChessUI {
     }
 
     // Takes back the last move, and against the bot keeps going back until it's
-    // the player's turn again (so both the bot's reply and your move are undone).
+    // a player's turn again (so both the bot's reply and your move are undone).
+    // When the bot plays both sides, it takes back one move.
     undo() {
         if (this.history.length === 1) return;
         this.stopBot();
         this.history.pop();
         this.moves.pop();
-        while (this.history.length > 1 && this.state.turn === this.botColor) {
+        const anyPlayer = !this.isBot(WHITE) || !this.isBot(BLACK);
+        while (anyPlayer && this.history.length > 1 && this.isBot(this.state.turn)) {
             this.history.pop();
             this.moves.pop();
         }
@@ -158,7 +175,7 @@ class ChessUI {
     }
 
     handleTileClick(r, c) {
-        if (this.status.result !== 'playing' || this.state.turn === this.botColor) return;
+        if (this.status.result !== 'playing' || this.isBot(this.state.turn)) return;
         const square = { r, c };
         // Clicking the board while choosing a promotion cancels it.
         this.promotionChoices = null;
@@ -319,7 +336,7 @@ class ChessUI {
         element.title = blocked ? `Grave: ${type}, blocked` : `Grave: ${type}, ready to raise`;
 
         const raise = this.resurrectMove();
-        if (raise && color === this.state.turn && color !== this.botColor && this.status.result === 'playing') {
+        if (raise && color === this.state.turn && !this.isBot(color) && this.status.result === 'playing') {
             element.classList.add('clickable');
             element.onclick = () => this.play(raise);
         }
@@ -334,12 +351,14 @@ class ChessUI {
         this.elements.turnMarker.className = `${position} ${color ?? 'draw'}`;
     }
 
-    // The Alchemist's conversion buttons, always shown in the bottom player's row.
-    // They stay greyed out without prices until one of that player's pieces is
-    // selected; then each shows its price and lights up if it's allowed.
+    // The Alchemist's conversion buttons, shown in the bottom row. They belong to the
+    // bottom player, except when two players share the screen: then they belong to
+    // whoever's turn it is. They stay greyed out without prices until one of that
+    // player's pieces is selected; then each shows its price and lights up if allowed.
     renderConvertChoices() {
         const element = this.elements.convert;
-        const color = this.bottomColor;
+        const twoPlayers = !this.isBot(WHITE) && !this.isBot(BLACK);
+        const color = twoPlayers ? this.state.turn : this.bottomColor;
         element.innerHTML = '';
         element.hidden = rulerOf(this.state, color) !== 'alchemist' || this.promotionChoices !== null;
         if (element.hidden) return;
@@ -440,13 +459,17 @@ document.addEventListener('keydown', event => {
     }
 });
 
-// Screens: the title screen, the ruler choice (campaign), the guide and the game itself.
+// Screens: the title screen, the ruler choice (campaign), the sandbox setup, the guide
+// and the game itself.
 const titleScreen = document.getElementById('title');
 const guideScreen = document.getElementById('guide');
+const sandboxScreen = document.getElementById('sandbox');
 const menuScreen = document.getElementById('menu');
 const gameScreen = document.getElementById('game');
 function showScreen(screen) {
-    for (const each of [titleScreen, menuScreen, guideScreen, gameScreen]) each.hidden = each !== screen;
+    for (const each of [titleScreen, menuScreen, sandboxScreen, guideScreen, gameScreen]) {
+        each.hidden = each !== screen;
+    }
 }
 
 document.getElementById('campaign').onclick = () => showScreen(menuScreen);
@@ -462,6 +485,20 @@ document.getElementById('open-guide').onclick = () => {
     openGuide();
 };
 document.getElementById('guide-back').onclick = () => showScreen(titleScreen);
+
+// The sandbox starts any game: any rulers, the bot on either side, both or neither.
+const SANDBOX_KEY = 'chess-sandbox';
+setupSandbox({
+    element: sandboxScreen,
+    load: () => loadStored(SANDBOX_KEY, {}),
+    save: choice => saveStored(SANDBOX_KEY, choice),
+    onStart({ settings, bots, game }) {
+        ui.startGame(settings, { bots, game });
+        showScreen(gameScreen);
+    },
+});
+document.getElementById('open-sandbox').onclick = () => showScreen(sandboxScreen);
+document.getElementById('sandbox-back').onclick = () => showScreen(titleScreen);
 
 // Settings is a dialog over the current screen, so leaving it never loses a game.
 // Opened over a game it pauses it, and the close button says Resume. Esc opens it
@@ -480,7 +517,7 @@ document.getElementById('open-settings').onclick = openSettings;
 document.getElementById('open-game-settings').onclick = openSettings;
 document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
-    if (!menuScreen.hidden || !guideScreen.hidden) showScreen(titleScreen);
+    if (!menuScreen.hidden || !guideScreen.hidden || !sandboxScreen.hidden) showScreen(titleScreen);
     else if (!gameScreen.hidden) {
         // Without this, the browser treats the same key press as closing the dialog.
         event.preventDefault();

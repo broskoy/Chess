@@ -121,7 +121,12 @@ These carry over from standard chess, with a few deliberate changes.
 - [x] Title screen, the hub every screen goes back to: the game's name (placeholder) above four buttons
   - **Campaign** opens the ruler cards below. A back arrow in the corner (or Esc) returns to the title
   - **Guide** opens the guide (below)
-  - **Sandbox** is greyed out until it exists
+  - **Sandbox** sets up any game, for trying things out and play-testing:
+    - Each side picks a ruler (small cards) and who plays it: **You** or the **Bot**. So you can play either color, watch the bot play itself, or play both sides on one screen. The side you play is drawn at the bottom (white if you play both or neither)
+    - The Alchemist's starting points (shown only when a side is an Alchemist)
+    - **Continue a copied game:** paste text from the copy button. It's checked as you paste; while it's valid, its rulers and budget are used (shown, but locked) and the game continues from its last position
+    - The choices are remembered in the browser. Restart starts the same setup from the beginning
+    - With two players on one screen, the conversion buttons under the board belong to whoever's turn it is, and undo takes back one move. When the bot plays both sides, undo also takes back one move (and the bot plays on); pause with Settings to stop it
   - **Settings** opens the settings dialog (below)
   - No Exit button: browsers only let a page close a tab that a script opened, so on the website it couldn't do anything. Worth adding if the game is ever wrapped as a desktop app
   - The home button in the game goes back to the title screen
@@ -134,7 +139,7 @@ These carry over from standard chess, with a few deliberate changes.
 - [x] The home button asks "Leave this game?" (Stay / Leave) when a game is in progress: started and not over. Otherwise it leaves straight away. Stay has the focus, so Enter doesn't leave by accident; Esc also stays. The game is paused while it asks, like with Settings
 - Later: saving the game in the browser so it survives a reload, with a Continue button on the title screen. The copy button's text format could store it
 - [ ] Card artwork
-- Later: Alchemist starting budget, opponent choice, rounds
+- Later in the campaign: opponent choice and rounds (the sandbox already allows any opponent)
 
 ### Phase 4 — Bot
 Built in steps that are each playable. The bot ([src/bot.js](src/bot.js)) only uses the engine, so it also runs in Node.
@@ -213,6 +218,7 @@ After the grave change (it now holds the last piece the Necromancer captured), s
 - [src/ui.js](src/ui.js): rendering and input. Keeps a list of every position, which undo uses.
 - [src/sound.js](src/sound.js): sound effects generated with the Web Audio API.
 - [src/menu.js](src/menu.js): the ruler choice screen (ruler cards and start text).
+- [src/sandbox.js](src/sandbox.js): the sandbox setup screen.
 - [src/bot.js](src/bot.js): the computer opponent (random, greedy, and the search it plays with).
 - [src/bot-worker.js](src/bot-worker.js): runs the bot's search in a background thread.
 - [src/notation.js](src/notation.js): writing games as text (PGN-like) and replaying them.

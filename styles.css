@@ -60,7 +60,7 @@ body {
 }
 
 #game { display: flex; flex-direction: column; align-items: center; }
-#game[hidden], #menu[hidden], #title[hidden], #guide[hidden] { display: none; }
+#game[hidden], #menu[hidden], #title[hidden], #guide[hidden], #sandbox[hidden] { display: none; }
 
 #board {
     display: grid;
@@ -538,4 +538,95 @@ body {
     .guide-basics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .guide-rulers .guide-tile { aspect-ratio: auto; padding: 12px 2px; }
     .guide-link { padding: 8px; font-size: 14px; text-align: center; }
+}
+
+/* Sandbox setup: a column per side (ruler cards, then You / Bot), the budget, an
+   optional pasted game, and Start. */
+#sandbox {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    width: min(560px, 92vw);
+    padding: 72px 0 32px;
+}
+#sandbox h2 { margin: 0; font-size: 36px; font-weight: normal; }
+.sandbox-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-self: stretch; }
+.sandbox-side { display: flex; flex-direction: column; gap: 12px; }
+.sandbox-side h3 {
+    margin: 0;
+    color: #999;
+    font-size: 13px;
+    font-weight: normal;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+.sandbox-rulers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mini-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    aspect-ratio: 5 / 7;
+    padding: 4px 2px;
+    background: #2d2d2d;
+    border: 2px solid #444;
+    border-radius: 10px;
+    color: #eee;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+.mini-card .tile-name { font-size: 11px; }
+.mini-card.current { border-color: var(--accent); background: #383838; box-shadow: 0 0 12px var(--accent); }
+.mini-card:disabled { cursor: default; }
+.mini-card:disabled:not(.current) { opacity: 0.35; }
+@media (hover: hover) {
+    .mini-card:not(:disabled):not(.current):hover { background: #383838; }
+}
+.mini-card:focus-visible, .segmented button:focus-visible { outline: 2px solid #aaa; outline-offset: 2px; }
+
+/* You / Bot: two halves of one button */
+.segmented { display: flex; background: #2d2d2d; border: 2px solid #444; border-radius: 10px; padding: 3px; }
+.segmented button {
+    flex: 1;
+    padding: 8px 0;
+    background: none;
+    border: none;
+    border-radius: 7px;
+    color: #bbb;
+    font-family: inherit;
+    font-size: 16px;
+    cursor: pointer;
+}
+.segmented button.current { background: #4a4a4a; color: white; }
+
+.sandbox-budget { font-size: 18px; }
+.sandbox-budget[hidden] { display: none; }
+.stepper { display: flex; align-items: center; gap: 12px; }
+.stepper .icon-button { --slot: 36px; font-size: 22px; font-family: inherit; }
+.budget-value { min-width: 2ch; text-align: center; color: #6fa8ff; font-weight: bold; font-size: 22px; }
+
+.sandbox-paste { align-self: stretch; color: #bbb; }
+.sandbox-paste summary { cursor: pointer; }
+.sandbox-paste textarea {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    background: #1a1a1a;
+    border: 2px solid #444;
+    border-radius: 10px;
+    color: #eee;
+    font: 13px monospace;
+    resize: vertical;
+}
+.paste-note { margin: 6px 0 0; font-size: 14px; }
+.paste-note.error { color: #e07070; }
+.sandbox-start { align-self: stretch; }
+
+@media (max-width: 700px) {
+    .sandbox-sides { grid-template-columns: 1fr; gap: 20px; }
+    .sandbox-rulers .mini-card { aspect-ratio: auto; padding: 10px 2px; }
 }

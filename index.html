@@ -12,10 +12,33 @@
         <h1 id="game-name">Chess with Rulers</h1>
         <nav id="title-buttons">
             <button id="campaign" class="title-button">Campaign</button>
-            <button class="title-button" disabled title="Coming soon">Sandbox</button>
+            <button id="open-sandbox" class="title-button">Sandbox</button>
             <button id="open-guide" class="title-button">Guide</button>
             <button id="open-settings" class="title-button">Settings</button>
         </nav>
+    </section>
+
+    <!-- Sandbox: set up any game, for trying things out -->
+    <section id="sandbox" hidden>
+        <button id="sandbox-back" class="icon-button back-button" title="Back (Esc)" aria-label="Back">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <h2>Sandbox</h2>
+        <div class="sandbox-sides"></div>
+        <div class="sandbox-budget setting">
+            <span>Alchemist starting points</span>
+            <span class="stepper">
+                <button class="budget-down icon-button" aria-label="Fewer points">−</button>
+                <span class="budget-value"></span>
+                <button class="budget-up icon-button" aria-label="More points">+</button>
+            </span>
+        </div>
+        <details class="sandbox-paste">
+            <summary>Continue a copied game</summary>
+            <textarea rows="5" spellcheck="false" placeholder='[WhiteRuler "necromancer"] ...'></textarea>
+            <p class="paste-note"></p>
+        </details>
+        <button class="sandbox-start title-button">Start</button>
     </section>
 
     <!-- Guide: guide.md as a compendium, a list of entries and the chosen entry's page -->
