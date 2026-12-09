@@ -18,20 +18,18 @@
         </nav>
     </section>
 
-    <!-- Settings: opened from the title screen (and later the pause menu), and goes
-         back to wherever it was opened from -->
-    <section id="settings" hidden>
-        <button id="settings-back" class="icon-button back-button" title="Back (Esc)" aria-label="Back">
-            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
-        </button>
-        <h2>Settings</h2>
+    <!-- Settings: one dialog, opened from the title screen and with the gear in the game.
+         While it's open over a game, the game is paused. -->
+    <dialog id="settings" aria-labelledby="settings-heading">
+        <h2 id="settings-heading">Settings</h2>
         <div class="setting">
             <span id="sound-label">Sound</span>
             <button id="sound-switch" class="switch" role="switch" aria-labelledby="sound-label">
                 <span class="switch-knob"></span>
             </button>
         </div>
-    </section>
+        <button id="settings-close" class="title-button">Close</button>
+    </dialog>
 
     <!-- Campaign: choose your ruler -->
     <section id="menu" hidden>
@@ -59,19 +57,14 @@
                     <button id="to-menu" class="icon-button" title="Main menu" aria-label="Main menu">
                         <svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>
                     </button>
+                    <button id="open-game-settings" class="icon-button" title="Settings (Esc)" aria-label="Settings">
+                        <svg viewBox="0 0 24 24"><path d="M18.99 10.26 L21.51 10.66 L21.51 13.34 L18.99 13.74 L18.17 15.71 L19.67 17.78 L17.78 19.67 L15.71 18.17 L13.74 18.99 L13.34 21.51 L10.66 21.51 L10.26 18.99 L8.29 18.17 L6.22 19.67 L4.33 17.78 L5.83 15.71 L5.01 13.74 L2.49 13.34 L2.49 10.66 L5.01 10.26 L5.83 8.29 L4.33 6.22 L6.22 4.33 L8.29 5.83 L10.26 5.01 L10.66 2.49 L13.34 2.49 L13.74 5.01 L15.71 5.83 L17.78 4.33 L19.67 6.22 L18.17 8.29Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
                     <button id="restart" class="icon-button" title="Restart" aria-label="Restart">
                         <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
                     </button>
                     <button id="undo" class="icon-button" title="Undo (Ctrl+Z)" aria-label="Undo">
                         <svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5"/><path d="M4 10h11a5 5 0 0 1 0 10h-4"/></svg>
-                    </button>
-                    <button id="sound" class="icon-button">
-                        <svg viewBox="0 0 24 24">
-                            <path d="M11 5 6 9H3v6h3l5 4z"/>
-                            <path class="sound-on" d="M15.5 8.5a5 5 0 0 1 0 7"/>
-                            <path class="sound-on" d="M18.5 5.5a9 9 0 0 1 0 13"/>
-                            <path class="sound-off" d="M3 3l18 18"/>
-                        </svg>
                     </button>
                 </div>
                 <div id="turn-light" title="Side to move">

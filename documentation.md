@@ -121,13 +121,16 @@ These carry over from standard chess, with a few deliberate changes.
 - [x] Title screen, the hub every screen goes back to: the game's name (placeholder) above four buttons
   - **Campaign** opens the ruler cards below. A back arrow in the corner (or Esc) returns to the title
   - **Sandbox** and **Guide** are greyed out until they exist
-  - **Settings** opens one settings screen (only Sound for now, as an on/off switch). Like most games, there's a single settings screen that every menu opens, rather than the same controls repeated in several places. It goes back to the screen it was opened from, so the pause menu can open it too
+  - **Settings** opens the settings dialog (below)
   - No Exit button: browsers only let a page close a tab that a script opened, so on the website it couldn't do anything. Worth adding if the game is ever wrapped as a desktop app
   - The home button in the game goes back to the title screen
 - [x] Ruler cards in playing-card proportions (5:7) with placeholder art: King, Necromancer, Alchemist, and a locked "Coming soon" card
 - [x] Hovering (or keyboard-focusing) a card previews it: the card grows and glows in its ruler's color, and its name fades into "Start as the ...". Clicking a card starts the game. On phones a tap starts directly, since there's no hover
 - [x] The player is white against a plain King for now. The name shows "..." while no card is hovered
-- [ ] Pause menu in the game (proposal: Esc or the home button opens an overlay with Resume, Settings, Restart and Main menu). Then the side bar's home and speaker buttons can go, and the sound setting is reached only through Settings
+- [x] Settings is one dialog over a dimmed screen (like an Android dialog), opened from the title screen and from the gear in the game's side bar (or Esc in the game). Like most games, there's a single settings place that every menu opens, rather than the same controls repeated in several places. Only Sound for now, as an on/off switch
+  - It's a dialog rather than a screen so the game stays visible behind it. (Switching screens wouldn't lose the game either: screens are only hidden, and the game stays in memory.)
+  - Opened in the game, it **pauses** it: the button says Resume, undo is blocked, and the bot keeps thinking but holds its move until you resume, then plays it after a short delay so you see it happen
+- Later: a confirmation (or a Continue button on the title screen) before the home button leaves a game in progress, and saving the game in the browser so it survives a reload. The copy button's text format could store it
 - [ ] Card artwork
 - Later: Alchemist starting budget, opponent choice, rounds
 
@@ -172,8 +175,8 @@ After the grave change (it now holds the last piece the Necromancer captured), s
 ### Polish (done so far)
 - [x] Published on GitHub Pages: https://broskoy.github.io/Chess/ (serves `main` as static files; every push updates it)
 - [x] Turn indicator ("stoplight" beside the board): one marker slides to the side to move, changing from white through gray to black. No glow (a glowing black light looked odd). At game end it stays with the winner; on a draw it parks in the middle in gray
-- [x] Sounds (synthesized in the browser, no audio files; on/off toggle remembered in the browser)
-- [x] Icon buttons: house (main menu), circular arrow (restart), curved arrow (undo), speaker (sound; a diagonal line through it when muted). Drawn by hand as inline SVG, so there's no icon license to track
+- [x] Sounds (synthesized in the browser, no audio files; on/off switch in Settings, remembered in the browser)
+- [x] Icon buttons: house (main menu), gear (settings), circular arrow (restart), curved arrow (undo). Drawn by hand as inline SVG, so there's no icon license to track
 - Removed the flip board button (not needed once you always play from your own side). The board can still be drawn with black at the bottom, for playing the bot as black later. Auto-flip each turn was tried earlier and felt disorienting.
 - Removed the Rules panel (it changed rules mid-game; the menu picks rulers now). Rule settings aren't saved in the browser anymore, only the sound preference is.
 - [x] No status line: the turn light, the red ruler square and the grave glow already show what it said
@@ -186,7 +189,7 @@ After the grave change (it now holds the last piece the Necromancer captured), s
   - Necromancer box: the grave's enemy piece in the Necromancer's color; faded while blocked, glowing when it can be raised (click to raise); empty when there's nothing to raise
   - A plain King has no ability box
   - Alchemist box: budget in blue
-- [x] Side bar beside the board, spanning its height, for general controls: home, restart, undo and mute at the top, the turn light in the middle, and 4 empty slots for items at the bottom (symmetric, so the light sits in the middle). Its squircles scale with the board so it always fits beside it
+- [x] Side bar beside the board, spanning its height, for general controls: home, settings, restart and undo at the top, the turn light in the middle, and 4 empty slots for items at the bottom (symmetric, so the light sits in the middle). Its squircles scale with the board so it always fits beside it
 - [x] Copy game button (testing tool, in the first item slot for now): copies the game so far in the PGN-like format of [src/notation.js](src/notation.js) — headers with the rulers and rules, then coordinate moves (`e2e4`, `N@d5` for a resurrection, `d4=B` for a conversion). Paste it to share a position for debugging
 - [ ] In-game guide: the title screen's Guide button opens [guide.md](guide.md)
 - Later: piece images instead of Unicode, ruler artwork

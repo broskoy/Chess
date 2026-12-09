@@ -9,6 +9,8 @@ import { RULER_INFO } from './rulers.js';
 import { gameToText } from './notation.js';
 // The bot never answers faster than this, so its move doesn't appear instantly.
 const BOT_DELAY_MS = 500;
+// After resuming from a pause, a move the bot found meanwhile waits this long.
+const RESUME_DELAY_MS = 400;
 
 const SYMBOLS = {
     'white-king': '♔', 'white-queen': '♕', 'white-rook': '♖', 'white-bishop': '♗', 'white-knight': '♘', 'white-pawn': '♙',
@@ -26,6 +28,8 @@ class ChessUI {
         this.botColor = BLACK;      // the side the bot plays, or null for two players on one screen
         this.botTimer = null;
         this.botRequest = 0;        // numbers each question to the bot, so stale answers are ignored
+        this.paused = false;        // while paused, the bot's answer is held until resume()
+        this.heldMove = null;
         // The bot thinks in a background thread, so the page stays responsive.
         this.botWorker = new Worker(new URL('./bot-worker.js', import.meta.url), { type: 'module' });
         this.botWorker.onmessage = ({ data }) => this.receiveBotMove(data);
@@ -63,7 +67,8 @@ class ChessUI {
         const wait = Math.max(0, BOT_DELAY_MS - (performance.now() - this.botAskedAt));
         this.botTimer = setTimeout(() => {
             this.botTimer = null;
-            this.play(move);
+            if (this.paused) this.heldMove = move;
+            else this.play(move);
         }, wait);
     }
 
@@ -71,6 +76,25 @@ class ChessUI {
         this.botRequest++;
         clearTimeout(this.botTimer);
         this.botTimer = null;
+        this.heldMove = null;
+    }
+
+    // Pausing keeps the bot from moving behind a dialog. It goes on thinking, and
+    // if it finished meanwhile, its move is played a moment after resuming, so the
+    // player sees it happen.
+    pause() {
+        this.paused = true;
+    }
+
+    resume() {
+        this.paused = false;
+        if (this.heldMove === null) return;
+        const move = this.heldMove;
+        this.heldMove = null;
+        this.botTimer = setTimeout(() => {
+            this.botTimer = null;
+            this.play(move);
+        }, RESUME_DELAY_MS);
     }
 
     get state() {
@@ -408,40 +432,47 @@ const ui = new ChessUI({
 document.getElementById('restart').onclick = () => ui.newGame();
 document.getElementById('undo').onclick = () => ui.undo();
 document.addEventListener('keydown', event => {
-    if (gameScreen.hidden) return;
+    if (gameScreen.hidden || settingsDialog.open) return;
     if ((event.ctrlKey || event.metaKey) && event.key === 'z') {
         event.preventDefault();
         ui.undo();
     }
 });
 
-// Screens: the title screen, the ruler choice (campaign), settings and the game itself.
+// Screens: the title screen, the ruler choice (campaign) and the game itself.
 const titleScreen = document.getElementById('title');
 const menuScreen = document.getElementById('menu');
-const settingsScreen = document.getElementById('settings');
 const gameScreen = document.getElementById('game');
 function showScreen(screen) {
-    for (const each of [titleScreen, menuScreen, settingsScreen, gameScreen]) {
-        each.hidden = each !== screen;
-    }
-}
-
-// Settings goes back to the screen it was opened from (the title screen for now,
-// later also the pause menu).
-let settingsReturn = titleScreen;
-function openSettings(from) {
-    settingsReturn = from;
-    showScreen(settingsScreen);
+    for (const each of [titleScreen, menuScreen, gameScreen]) each.hidden = each !== screen;
 }
 
 document.getElementById('campaign').onclick = () => showScreen(menuScreen);
-document.getElementById('open-settings').onclick = () => openSettings(titleScreen);
 document.getElementById('menu-back').onclick = () => showScreen(titleScreen);
-document.getElementById('settings-back').onclick = () => showScreen(settingsReturn);
+
+// Settings is a dialog over the current screen, so leaving it never loses a game.
+// Opened over a game it pauses it, and the close button says Resume. Esc opens it
+// in the game; Esc in the dialog closes it (the browser does that).
+const settingsDialog = document.getElementById('settings');
+const settingsClose = document.getElementById('settings-close');
+function openSettings() {
+    const inGame = !gameScreen.hidden;
+    settingsClose.textContent = inGame ? 'Resume' : 'Close';
+    if (inGame) ui.pause();
+    settingsDialog.showModal();
+}
+settingsDialog.addEventListener('close', () => ui.resume());
+settingsClose.onclick = () => settingsDialog.close();
+document.getElementById('open-settings').onclick = openSettings;
+document.getElementById('open-game-settings').onclick = openSettings;
 document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape') return;
+    if (event.key !== 'Escape' || settingsDialog.open) return;
     if (!menuScreen.hidden) showScreen(titleScreen);
-    else if (!settingsScreen.hidden) showScreen(settingsReturn);
+    else if (!gameScreen.hidden) {
+        // Without this, the browser treats the same key press as closing the dialog.
+        event.preventDefault();
+        openSettings();
+    }
 });
 
 // For now the player is always white, against a plain King.
@@ -475,20 +506,12 @@ copyButton.onclick = async () => {
     }
 };
 
-// Sound can be switched in Settings and with the speaker button in the game; both
-// show the same setting. The speaker icon gets a diagonal line through it while muted.
-const soundButton = document.getElementById('sound');
+// The sound switch in Settings. The choice is remembered in the browser.
 const soundSwitch = document.getElementById('sound-switch');
-const showSound = () => {
-    soundButton.classList.toggle('muted', !ui.soundOn);
-    const label = ui.soundOn ? 'Sound on (click to mute)' : 'Sound off (click to unmute)';
-    soundButton.title = label;
-    soundButton.setAttribute('aria-label', label);
-    soundSwitch.setAttribute('aria-checked', String(ui.soundOn));
-};
+const showSound = () => soundSwitch.setAttribute('aria-checked', String(ui.soundOn));
 ui.soundOn = loadStored(SOUND_KEY, true);
 showSound();
-soundButton.onclick = soundSwitch.onclick = () => {
+soundSwitch.onclick = () => {
     ui.soundOn = !ui.soundOn;
     saveStored(SOUND_KEY, ui.soundOn);
     showSound();

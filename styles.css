@@ -60,7 +60,7 @@ body {
 }
 
 #game { display: flex; flex-direction: column; align-items: center; }
-#game[hidden], #menu[hidden], #title[hidden], #settings[hidden] { display: none; }
+#game[hidden], #menu[hidden], #title[hidden] { display: none; }
 
 #board {
     display: grid;
@@ -175,9 +175,6 @@ body {
 #copy-game .copied-icon { display: none; }
 #copy-game.copied .copied-icon { display: inline; }
 #copy-game.copied .copy-icon { display: none; }
-#sound .sound-off { display: none; }
-#sound.muted .sound-off { display: inline; }
-#sound.muted .sound-on { display: none; }
 
 /* Side bar beside the board, positioned so the board itself stays centered (on wide screens).
    It spans the board's height: 4 game buttons at the top, the turn light in the middle,
@@ -329,15 +326,26 @@ body {
 }
 .title-button:disabled { opacity: 0.4; cursor: default; }
 
-/* Settings: a column of rows, each a label and its control */
+/* Settings: a dialog in the middle of the screen, over a dimmed page. Inside, a
+   column of rows (each a label and its control) and a button to close it. */
 #settings {
+    box-sizing: border-box;
+    width: min(320px, 85vw);
+    padding: 28px;
+    background: #2d2d2d;
+    border: 2px solid #444;
+    border-radius: 16px;
+    color: white;
+}
+#settings[open] {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 32px;
-    width: min(320px, 85vw);
+    gap: 28px;
 }
-#settings h2 { margin: 0; font-size: 36px; font-weight: normal; }
+#settings::backdrop { background: rgba(0, 0, 0, 0.6); }
+#settings h2 { margin: 0; font-size: 32px; font-weight: normal; }
+#settings-close { align-self: stretch; }
 .setting {
     display: flex;
     justify-content: space-between;
