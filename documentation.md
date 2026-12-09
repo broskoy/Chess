@@ -121,12 +121,13 @@ These carry over from standard chess, with a few deliberate changes.
 - [x] Title screen, the hub every screen goes back to: the game's name (placeholder) above four buttons
   - **Campaign** opens the ruler cards below. A back arrow in the corner (or Esc) returns to the title
   - **Sandbox** and **Guide** are greyed out until they exist
-  - **Exit** tries to close the tab. Browsers only allow that for tabs a script opened, so in a normal tab it shows "Close this tab to exit" instead. It will work properly if the game is ever wrapped as a desktop app
+  - **Settings** opens one settings screen (only Sound for now, as an on/off switch). Like most games, there's a single settings screen that every menu opens, rather than the same controls repeated in several places. It goes back to the screen it was opened from, so the pause menu can open it too
+  - No Exit button: browsers only let a page close a tab that a script opened, so on the website it couldn't do anything. Worth adding if the game is ever wrapped as a desktop app
   - The home button in the game goes back to the title screen
 - [x] Ruler cards in playing-card proportions (5:7) with placeholder art: King, Necromancer, Alchemist, and a locked "Coming soon" card
 - [x] Hovering (or keyboard-focusing) a card previews it: the card grows and glows in its ruler's color, and its name fades into "Start as the ...". Clicking a card starts the game. On phones a tap starts directly, since there's no hover
 - [x] The player is white against a plain King for now. The name shows "..." while no card is hovered
-- [ ] Sound and navigation reachable from every screen (proposal: a corner menu button opening an overlay with Sound, Main menu, Resume; Esc opens it on desktop)
+- [ ] Pause menu in the game (proposal: Esc or the home button opens an overlay with Resume, Settings, Restart and Main menu). Then the side bar's home and speaker buttons can go, and the sound setting is reached only through Settings
 - [ ] Card artwork
 - Later: Alchemist starting budget, opponent choice, rounds
 

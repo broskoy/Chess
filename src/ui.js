@@ -415,28 +415,34 @@ document.addEventListener('keydown', event => {
     }
 });
 
-// Screens: the title screen, the ruler choice (campaign) and the game itself.
+// Screens: the title screen, the ruler choice (campaign), settings and the game itself.
 const titleScreen = document.getElementById('title');
 const menuScreen = document.getElementById('menu');
+const settingsScreen = document.getElementById('settings');
 const gameScreen = document.getElementById('game');
 function showScreen(screen) {
-    for (const each of [titleScreen, menuScreen, gameScreen]) each.hidden = each !== screen;
-    exitNote.hidden = true;
+    for (const each of [titleScreen, menuScreen, settingsScreen, gameScreen]) {
+        each.hidden = each !== screen;
+    }
+}
+
+// Settings goes back to the screen it was opened from (the title screen for now,
+// later also the pause menu).
+let settingsReturn = titleScreen;
+function openSettings(from) {
+    settingsReturn = from;
+    showScreen(settingsScreen);
 }
 
 document.getElementById('campaign').onclick = () => showScreen(menuScreen);
+document.getElementById('open-settings').onclick = () => openSettings(titleScreen);
 document.getElementById('menu-back').onclick = () => showScreen(titleScreen);
+document.getElementById('settings-back').onclick = () => showScreen(settingsReturn);
 document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !menuScreen.hidden) showScreen(titleScreen);
+    if (event.key !== 'Escape') return;
+    if (!menuScreen.hidden) showScreen(titleScreen);
+    else if (!settingsScreen.hidden) showScreen(settingsReturn);
 });
-
-// Browsers only let a page close a tab that a script opened, so in a normal tab
-// Exit can't work. If the page is still open a moment later, say how to leave.
-const exitNote = document.getElementById('exit-note');
-document.getElementById('exit').onclick = () => {
-    window.close();
-    setTimeout(() => { exitNote.hidden = false; }, 100);
-};
 
 // For now the player is always white, against a plain King.
 setupMenu({
@@ -469,17 +475,20 @@ copyButton.onclick = async () => {
     }
 };
 
-// The speaker icon gets a diagonal line through it while muted.
+// Sound can be switched in Settings and with the speaker button in the game; both
+// show the same setting. The speaker icon gets a diagonal line through it while muted.
 const soundButton = document.getElementById('sound');
+const soundSwitch = document.getElementById('sound-switch');
 const showSound = () => {
     soundButton.classList.toggle('muted', !ui.soundOn);
     const label = ui.soundOn ? 'Sound on (click to mute)' : 'Sound off (click to unmute)';
     soundButton.title = label;
     soundButton.setAttribute('aria-label', label);
+    soundSwitch.setAttribute('aria-checked', String(ui.soundOn));
 };
 ui.soundOn = loadStored(SOUND_KEY, true);
 showSound();
-soundButton.onclick = () => {
+soundButton.onclick = soundSwitch.onclick = () => {
     ui.soundOn = !ui.soundOn;
     saveStored(SOUND_KEY, ui.soundOn);
     showSound();

@@ -60,7 +60,7 @@ body {
 }
 
 #game { display: flex; flex-direction: column; align-items: center; }
-#game[hidden], #menu[hidden], #title[hidden] { display: none; }
+#game[hidden], #menu[hidden], #title[hidden], #settings[hidden] { display: none; }
 
 #board {
     display: grid;
@@ -328,9 +328,48 @@ body {
     }
 }
 .title-button:disabled { opacity: 0.4; cursor: default; }
-/* The note keeps its space while hidden, so showing it doesn't shift the screen. */
-#exit-note { margin: -32px 0 0; color: #aaa; }
-#exit-note[hidden] { display: block; visibility: hidden; }
+
+/* Settings: a column of rows, each a label and its control */
+#settings {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+    width: min(320px, 85vw);
+}
+#settings h2 { margin: 0; font-size: 36px; font-weight: normal; }
+.setting {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    align-self: stretch;
+    font-size: 22px;
+}
+/* An on/off switch: the knob slides right and the track turns green when on */
+.switch {
+    position: relative;
+    width: 56px;
+    height: 32px;
+    padding: 0;
+    background: #444;
+    border: none;
+    border-radius: 16px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.switch[aria-checked="true"] { background: #3a9a5b; }
+.switch:focus-visible { outline: 2px solid #aaa; outline-offset: 2px; }
+.switch-knob {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 24px;
+    height: 24px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.15s ease;
+}
+.switch[aria-checked="true"] .switch-knob { transform: translateX(24px); }
 
 /* Ruler choice: a row of ruler cards (playing-card proportions) and the start text */
 #menu {
@@ -340,8 +379,8 @@ body {
     align-items: center;
     gap: 48px;
 }
-/* Back to the title screen, in the top-left corner */
-#menu-back {
+/* Back to the previous screen, in the top-left corner */
+.back-button {
     --slot: 48px;
     position: fixed;
     top: 16px;

@@ -14,14 +14,28 @@
             <button id="campaign" class="title-button">Campaign</button>
             <button class="title-button" disabled title="Coming soon">Sandbox</button>
             <button class="title-button" disabled title="Coming soon">Guide</button>
-            <button id="exit" class="title-button">Exit</button>
+            <button id="open-settings" class="title-button">Settings</button>
         </nav>
-        <p id="exit-note" hidden>Close this tab to exit.</p>
+    </section>
+
+    <!-- Settings: opened from the title screen (and later the pause menu), and goes
+         back to wherever it was opened from -->
+    <section id="settings" hidden>
+        <button id="settings-back" class="icon-button back-button" title="Back (Esc)" aria-label="Back">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <h2>Settings</h2>
+        <div class="setting">
+            <span id="sound-label">Sound</span>
+            <button id="sound-switch" class="switch" role="switch" aria-labelledby="sound-label">
+                <span class="switch-knob"></span>
+            </button>
+        </div>
     </section>
 
     <!-- Campaign: choose your ruler -->
     <section id="menu" hidden>
-        <button id="menu-back" class="icon-button" title="Back (Esc)" aria-label="Back">
+        <button id="menu-back" class="icon-button back-button" title="Back (Esc)" aria-label="Back">
             <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
         </button>
         <div id="ruler-cards"></div>
