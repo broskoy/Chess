@@ -7,7 +7,23 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <section id="menu">
+    <!-- Title screen: the hub that every other screen goes back to -->
+    <section id="title">
+        <h1 id="game-name">Chess with Rulers</h1>
+        <nav id="title-buttons">
+            <button id="campaign" class="title-button">Campaign</button>
+            <button class="title-button" disabled title="Coming soon">Sandbox</button>
+            <button class="title-button" disabled title="Coming soon">Guide</button>
+            <button id="exit" class="title-button">Exit</button>
+        </nav>
+        <p id="exit-note" hidden>Close this tab to exit.</p>
+    </section>
+
+    <!-- Campaign: choose your ruler -->
+    <section id="menu" hidden>
+        <button id="menu-back" class="icon-button" title="Back (Esc)" aria-label="Back">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
         <div id="ruler-cards"></div>
         <p id="start-text">Start as the <span id="start-name">...</span></p>
     </section>

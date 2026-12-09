@@ -118,9 +118,14 @@ These carry over from standard chess, with a few deliberate changes.
 - [x] Tests
 
 ### Main menu
+- [x] Title screen, the hub every screen goes back to: the game's name (placeholder) above four buttons
+  - **Campaign** opens the ruler cards below. A back arrow in the corner (or Esc) returns to the title
+  - **Sandbox** and **Guide** are greyed out until they exist
+  - **Exit** tries to close the tab. Browsers only allow that for tabs a script opened, so in a normal tab it shows "Close this tab to exit" instead. It will work properly if the game is ever wrapped as a desktop app
+  - The home button in the game goes back to the title screen
 - [x] Ruler cards in playing-card proportions (5:7) with placeholder art: King, Necromancer, Alchemist, and a locked "Coming soon" card
 - [x] Hovering (or keyboard-focusing) a card previews it: the card grows and glows in its ruler's color, and its name fades into "Start as the ...". Clicking a card starts the game. On phones a tap starts directly, since there's no hover
-- [x] The player is white against a plain King for now. Menu button in the game to go back. The name shows "..." while no card is hovered
+- [x] The player is white against a plain King for now. The name shows "..." while no card is hovered
 - [ ] Sound and navigation reachable from every screen (proposal: a corner menu button opening an overlay with Sound, Main menu, Resume; Esc opens it on desktop)
 - [ ] Card artwork
 - Later: Alchemist starting budget, opponent choice, rounds
@@ -182,7 +187,7 @@ After the grave change (it now holds the last piece the Necromancer captured), s
   - Alchemist box: budget in blue
 - [x] Side bar beside the board, spanning its height, for general controls: home, restart, undo and mute at the top, the turn light in the middle, and 4 empty slots for items at the bottom (symmetric, so the light sits in the middle). Its squircles scale with the board so it always fits beside it
 - [x] Copy game button (testing tool, in the first item slot for now): copies the game so far in the PGN-like format of [src/notation.js](src/notation.js) — headers with the rulers and rules, then coordinate moves (`e2e4`, `N@d5` for a resurrection, `d4=B` for a conversion). Paste it to share a position for debugging
-- [ ] In-game guide: a booklet icon that opens [guide.md](guide.md)
+- [ ] In-game guide: the title screen's Guide button opens [guide.md](guide.md)
 - Later: piece images instead of Unicode, ruler artwork
 
 ### Not planned
@@ -198,7 +203,7 @@ After the grave change (it now holds the last piece the Necromancer captured), s
 - [src/engine.js](src/engine.js): rules only, no DOM. Runs in the browser and in Node.
 - [src/ui.js](src/ui.js): rendering and input. Keeps a list of every position, which undo uses.
 - [src/sound.js](src/sound.js): sound effects generated with the Web Audio API.
-- [src/menu.js](src/menu.js): the main menu (ruler cards and start text).
+- [src/menu.js](src/menu.js): the ruler choice screen (ruler cards and start text).
 - [src/bot.js](src/bot.js): the computer opponent (random, greedy, and the search it plays with).
 - [src/bot-worker.js](src/bot-worker.js): runs the bot's search in a background thread.
 - [src/notation.js](src/notation.js): writing games as text (PGN-like) and replaying them.

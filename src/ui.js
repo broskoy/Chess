@@ -415,13 +415,28 @@ document.addEventListener('keydown', event => {
     }
 });
 
-// Screens: the main menu, and the game itself.
+// Screens: the title screen, the ruler choice (campaign) and the game itself.
+const titleScreen = document.getElementById('title');
 const menuScreen = document.getElementById('menu');
 const gameScreen = document.getElementById('game');
 function showScreen(screen) {
-    menuScreen.hidden = screen !== menuScreen;
-    gameScreen.hidden = screen !== gameScreen;
+    for (const each of [titleScreen, menuScreen, gameScreen]) each.hidden = each !== screen;
+    exitNote.hidden = true;
 }
+
+document.getElementById('campaign').onclick = () => showScreen(menuScreen);
+document.getElementById('menu-back').onclick = () => showScreen(titleScreen);
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !menuScreen.hidden) showScreen(titleScreen);
+});
+
+// Browsers only let a page close a tab that a script opened, so in a normal tab
+// Exit can't work. If the page is still open a moment later, say how to leave.
+const exitNote = document.getElementById('exit-note');
+document.getElementById('exit').onclick = () => {
+    window.close();
+    setTimeout(() => { exitNote.hidden = false; }, 100);
+};
 
 // For now the player is always white, against a plain King.
 setupMenu({
@@ -435,9 +450,9 @@ setupMenu({
 });
 document.getElementById('to-menu').onclick = () => {
     ui.stopBot();
-    showScreen(menuScreen);
+    showScreen(titleScreen);
 };
-showScreen(menuScreen);
+showScreen(titleScreen);
 
 // Copies the game so far (rulers and every move) to the clipboard, e.g. to share a
 // position for debugging. The icon turns into a check mark for a moment. If the

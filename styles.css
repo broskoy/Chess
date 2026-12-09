@@ -60,7 +60,7 @@ body {
 }
 
 #game { display: flex; flex-direction: column; align-items: center; }
-#game[hidden], #menu[hidden] { display: none; }
+#game[hidden], #menu[hidden], #title[hidden] { display: none; }
 
 #board {
     display: grid;
@@ -284,13 +284,68 @@ body {
 }
 .ruler-alchemist { text-shadow: 0 0 6px #4a9bff, 0 0 2px #000; }
 
-/* Main menu: a row of ruler cards (playing-card proportions) and the start text */
+/* Title screen: the game's name above a column of buttons */
+#title {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 56px;
+}
+#game-name {
+    margin: 0;
+    font-size: clamp(36px, 7vw, 72px);
+    font-weight: normal;
+    letter-spacing: 0.06em;
+    text-align: center;
+}
+#title-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: min(280px, 80vw);
+}
+.title-button {
+    padding: 14px 0;
+    background: #2d2d2d;
+    border: 2px solid #444;
+    border-radius: 12px;
+    color: #eee;
+    font-family: inherit;
+    font-size: 22px;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.title-button:not(:disabled):focus-visible {
+    outline: none;
+    border-color: #aaa;
+    background: #383838;
+}
+@media (hover: hover) {
+    .title-button:not(:disabled):hover {
+        transform: scale(1.04);
+        border-color: #aaa;
+        background: #383838;
+    }
+}
+.title-button:disabled { opacity: 0.4; cursor: default; }
+/* The note keeps its space while hidden, so showing it doesn't shift the screen. */
+#exit-note { margin: -32px 0 0; color: #aaa; }
+#exit-note[hidden] { display: block; visibility: hidden; }
+
+/* Ruler choice: a row of ruler cards (playing-card proportions) and the start text */
 #menu {
     --card-width: clamp(120px, 17vw, 200px);
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 48px;
+}
+/* Back to the title screen, in the top-left corner */
+#menu-back {
+    --slot: 48px;
+    position: fixed;
+    top: 16px;
+    left: 16px;
 }
 #ruler-cards {
     display: grid;
