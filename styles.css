@@ -60,7 +60,7 @@ body {
 }
 
 #game { display: flex; flex-direction: column; align-items: center; }
-#game[hidden], #menu[hidden], #title[hidden] { display: none; }
+#game[hidden], #menu[hidden], #title[hidden], #guide[hidden] { display: none; }
 
 #board {
     display: grid;
@@ -460,3 +460,82 @@ body {
     transition: opacity 0.15s ease;
 }
 #start-name.fading { opacity: 0; }
+
+/* Guide: a compendium. The list of entries on the left (Basics as text links, rulers
+   as small cards, pieces as square tiles), and the chosen entry's page on the right.
+   Both scroll on their own, so the list stays in view. */
+#guide {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 640px);
+    gap: 48px;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100vh;
+    padding: 80px 24px 24px;
+    justify-content: center;
+}
+#guide-nav, #guide-page { overflow-y: auto; overflow-x: hidden; scrollbar-color: #555 transparent; }
+#guide-nav h3 {
+    margin: 24px 0 10px;
+    color: #999;
+    font-size: 13px;
+    font-weight: normal;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+#guide-nav h3:first-child { margin-top: 0; }
+.guide-items { display: grid; gap: 8px; }
+.guide-rulers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.guide-pieces { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.guide-link, .guide-tile {
+    background: #2d2d2d;
+    border: 2px solid #444;
+    border-radius: 10px;
+    color: #eee;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.guide-link { padding: 10px 14px; font-size: 16px; text-align: left; }
+.guide-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 2px;
+}
+.guide-rulers .guide-tile { aspect-ratio: 5 / 7; }   /* like the ruler cards */
+.guide-pieces .guide-tile { aspect-ratio: 1; }
+.tile-art { font-size: 30px; line-height: 1; color: var(--accent, #eee); }
+.guide-rulers .tile-name { font-size: 12px; }
+.guide-pieces .tile-name { display: none; }        /* the symbol says it; the name is in the tooltip */
+@media (hover: hover) {
+    .guide-link:hover, .guide-tile:hover { background: #383838; }
+}
+.guide-link:focus-visible, .guide-tile:focus-visible { outline: 2px solid #aaa; outline-offset: 2px; }
+.guide-link.current, .guide-tile.current { border-color: var(--accent, #aaa); background: #383838; }
+
+#guide-page { line-height: 1.55; color: #ddd; padding-right: 8px; }
+#guide-page header { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+#guide-page h2 { margin: 0; color: white; font-size: 32px; font-weight: normal; }
+.guide-art { font-size: 48px; line-height: 1; color: #eee; }
+#guide-page h3 { margin: 24px 0 8px; color: white; font-size: 18px; }
+#guide-page ul { padding-left: 22px; }
+#guide-page li { margin: 6px 0; }
+#guide-page strong { color: white; }
+
+/* Phones: the list on top and the page below, scrolling together. */
+@media (max-width: 700px) {
+    #guide {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+        height: auto;
+        padding: 72px 0 24px;
+    }
+    #guide-nav, #guide-page { overflow-y: visible; }
+    #guide-nav h3 { margin-top: 16px; }
+    .guide-basics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .guide-rulers .guide-tile { aspect-ratio: auto; padding: 12px 2px; }
+    .guide-link { padding: 8px; font-size: 14px; text-align: center; }
+}

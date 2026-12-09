@@ -5,6 +5,7 @@ import {
 } from './engine.js';
 import { sounds } from './sound.js';
 import { setupMenu } from './menu.js';
+import { setupGuide } from './guide.js';
 import { RULER_INFO } from './rulers.js';
 import { gameToText } from './notation.js';
 // The bot never answers faster than this, so its move doesn't appear instantly.
@@ -439,16 +440,28 @@ document.addEventListener('keydown', event => {
     }
 });
 
-// Screens: the title screen, the ruler choice (campaign) and the game itself.
+// Screens: the title screen, the ruler choice (campaign), the guide and the game itself.
 const titleScreen = document.getElementById('title');
+const guideScreen = document.getElementById('guide');
 const menuScreen = document.getElementById('menu');
 const gameScreen = document.getElementById('game');
 function showScreen(screen) {
-    for (const each of [titleScreen, menuScreen, gameScreen]) each.hidden = each !== screen;
+    for (const each of [titleScreen, menuScreen, guideScreen, gameScreen]) each.hidden = each !== screen;
 }
 
 document.getElementById('campaign').onclick = () => showScreen(menuScreen);
 document.getElementById('menu-back').onclick = () => showScreen(titleScreen);
+
+// The guide opens on the entry shown last time (How to Play the first time).
+const openGuide = setupGuide({
+    navElement: document.getElementById('guide-nav'),
+    pageElement: document.getElementById('guide-page'),
+});
+document.getElementById('open-guide').onclick = () => {
+    showScreen(guideScreen);
+    openGuide();
+};
+document.getElementById('guide-back').onclick = () => showScreen(titleScreen);
 
 // Settings is a dialog over the current screen, so leaving it never loses a game.
 // Opened over a game it pauses it, and the close button says Resume. Esc opens it
@@ -467,7 +480,7 @@ document.getElementById('open-settings').onclick = openSettings;
 document.getElementById('open-game-settings').onclick = openSettings;
 document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
-    if (!menuScreen.hidden) showScreen(titleScreen);
+    if (!menuScreen.hidden || !guideScreen.hidden) showScreen(titleScreen);
     else if (!gameScreen.hidden) {
         // Without this, the browser treats the same key press as closing the dialog.
         event.preventDefault();

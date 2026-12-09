@@ -13,9 +13,18 @@
         <nav id="title-buttons">
             <button id="campaign" class="title-button">Campaign</button>
             <button class="title-button" disabled title="Coming soon">Sandbox</button>
-            <button class="title-button" disabled title="Coming soon">Guide</button>
+            <button id="open-guide" class="title-button">Guide</button>
             <button id="open-settings" class="title-button">Settings</button>
         </nav>
+    </section>
+
+    <!-- Guide: guide.md as a compendium, a list of entries and the chosen entry's page -->
+    <section id="guide" hidden>
+        <button id="guide-back" class="icon-button back-button" title="Back (Esc)" aria-label="Back">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <nav id="guide-nav" aria-label="Guide"></nav>
+        <article id="guide-page"></article>
     </section>
 
     <!-- Settings: one dialog, opened from the title screen and with the gear in the game.

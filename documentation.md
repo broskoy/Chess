@@ -120,7 +120,8 @@ These carry over from standard chess, with a few deliberate changes.
 ### Main menu
 - [x] Title screen, the hub every screen goes back to: the game's name (placeholder) above four buttons
   - **Campaign** opens the ruler cards below. A back arrow in the corner (or Esc) returns to the title
-  - **Sandbox** and **Guide** are greyed out until they exist
+  - **Guide** opens the guide (below)
+  - **Sandbox** is greyed out until it exists
   - **Settings** opens the settings dialog (below)
   - No Exit button: browsers only let a page close a tab that a script opened, so on the website it couldn't do anything. Worth adding if the game is ever wrapped as a desktop app
   - The home button in the game goes back to the title screen
@@ -192,7 +193,9 @@ After the grave change (it now holds the last piece the Necromancer captured), s
   - Alchemist box: budget in blue
 - [x] Side bar beside the board, spanning its height, for general controls: home, settings, restart and undo at the top, the turn light in the middle, and 4 empty slots for items at the bottom (symmetric, so the light sits in the middle). Its squircles scale with the board so it always fits beside it
 - [x] Copy game button (testing tool, in the first item slot for now): copies the game so far in the PGN-like format of [src/notation.js](src/notation.js) — headers with the rulers and rules, then coordinate moves (`e2e4`, `N@d5` for a resurrection, `d4=B` for a conversion). Paste it to share a position for debugging
-- [ ] In-game guide: the title screen's Guide button opens [guide.md](guide.md)
+- [x] Guide: [guide.md](guide.md) shown as a compendium. A list on the left (Basics as text links, rulers as small cards in their colors, pieces as square tiles) and the chosen entry's page on the right, each scrolling on its own. On phones the list sits above the page. It opens on How to Play the first time, then on the entry you looked at last; Esc or the back arrow return to the title
+  - The instructions live in the compendium itself, as its Basics group, rather than in a separate place. The entries come from guide.md's headings (see [src/guide.js](src/guide.js)), so editing guide.md is all it takes to change the guide, and a new ruler or piece section shows up in the list by itself
+  - Later: open the guide on the right page from elsewhere, e.g. an info button on each ruler card, or a Guide button in the Settings dialog that opens your ruler's page during a game
 - Later: piece images instead of Unicode, ruler artwork
 
 ### Not planned
@@ -204,7 +207,8 @@ After the grave change (it now holds the last piece the Necromancer captured), s
 - **Rules engine written from scratch** (no chess.js), so new rules and abilities are easy to add.
 
 ### Files
-- [guide.md](guide.md): the player guide (rules and tips per ruler) for people new to the game. Keep it updated as rules change and as play-testing turns up new tips. Could later be shown in the game behind a booklet icon.
+- [guide.md](guide.md): the player guide (rules, tips per ruler, and the pieces) for people new to the game. The game shows it as the Guide, so keep it updated as rules change and as play-testing turns up new tips. Its headings are the guide's list: a `##` section without subsections is a Basics entry, and a `##` section with `###` subsections is a group (each ruler's `###` title must match its name in [src/rulers.js](src/rulers.js); a test checks this).
+- [src/guide.js](src/guide.js): the Guide screen. Splits guide.md into entries and renders the small part of Markdown it uses.
 - [src/engine.js](src/engine.js): rules only, no DOM. Runs in the browser and in Node.
 - [src/ui.js](src/ui.js): rendering and input. Keeps a list of every position, which undo uses.
 - [src/sound.js](src/sound.js): sound effects generated with the Web Audio API.
@@ -214,7 +218,7 @@ After the grave change (it now holds the last piece the Necromancer captured), s
 - [src/notation.js](src/notation.js): writing games as text (PGN-like) and replaying them.
 - [src/rulers.js](src/rulers.js): each ruler's name, placeholder art and color, shared by the menu and the game.
 - [test/engine.test.js](test/engine.test.js): engine tests, including perft (counting positions to a fixed depth, the standard check for move generation).
-- [test/bot.test.js](test/bot.test.js), [test/notation.test.js](test/notation.test.js): bot behavior, and writing and replaying games.
+- [test/bot.test.js](test/bot.test.js), [test/notation.test.js](test/notation.test.js), [test/guide.test.js](test/guide.test.js): bot behavior, writing and replaying games, and the guide's structure.
 - [tools/replay.mjs](tools/replay.mjs): replays a copied game and shows what the bot thinks.
 - [tools/selfplay.mjs](tools/selfplay.mjs): plays bot-against-bot games and reports win rates.
 
