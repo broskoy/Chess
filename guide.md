@@ -59,11 +59,12 @@ Turns pieces into other pieces using a budget of points.
 
 - **Convert** one of your pieces into another type using a turn. Your ruler can't be converted.
 - **Downgrading** earns the difference. A rook (5) becoming a knight (3) earns 2 points.
-- **Upgrading** costs the difference. A pawn (1) becoming a bishopm(3) costs 2 points.
+- **Upgrading** costs the difference. A pawn (1) becoming a bishop (3) costs 2 points.
 - **Swapping** between equal pieces is free, but still uses your turn.
 - **Budget** is shown in the blue box below. You usually start with 0.
 - **New pawns** can only be made in your own half of the board.
 - **Conversion buttons** in your row light up when you select one of your pieces. Greyed options aren't allowed right now, hover over one to see why.
+- **A converted piece counts as moved**, so a new pawn can't move two squares.
 
 **Tips for playing the Alchemist**
 
@@ -72,7 +73,6 @@ Turns pieces into other pieces using a budget of points.
 - **Switch shapes to fit the position.** A free knight-to-bishop swap can turn a restricted piece into an active one, or put a new attacker on a weak color.
 - **A queen is a hunter.** Since capturing the ruler wins, a queen chasing an exposed ruler can end the game fast. Keep your ruler sheltered when the opponent has one.
 - **A queen is a target.** Against a Necromancer, a freshly made queen is exactly the piece that hurts most when it lands in the enemy's grave.
-- **A converted piece counts as moved**, so a new pawn can't move two squares.
 
 ## The pieces
 
