@@ -326,9 +326,9 @@ body {
 }
 .title-button:disabled { opacity: 0.4; cursor: default; }
 
-/* Settings: a dialog in the middle of the screen, over a dimmed page. Inside, a
-   column of rows (each a label and its control) and a button to close it. */
-#settings {
+/* Dialogs (settings, leaving a game): a panel in the middle of the screen, over a
+   dimmed page, with its contents in a column. */
+.dialog {
     box-sizing: border-box;
     width: min(320px, 85vw);
     padding: 28px;
@@ -337,14 +337,25 @@ body {
     border-radius: 16px;
     color: white;
 }
-#settings[open] {
+.dialog[open] {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 28px;
 }
-#settings::backdrop { background: rgba(0, 0, 0, 0.6); }
-#settings h2 { margin: 0; font-size: 32px; font-weight: normal; }
+.dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.dialog h2 { margin: 0; font-size: 32px; font-weight: normal; text-align: center; }
+.dialog p { margin: -12px 0 0; color: #bbb; text-align: center; }
+.dialog-buttons { display: flex; gap: 12px; align-self: stretch; }
+.dialog-buttons .title-button { flex: 1; }
+/* A button that loses something (like leaving a game) gets a red edge. */
+.title-button.danger { border-color: #8a3a3a; }
+@media (hover: hover) {
+    .title-button.danger:hover { border-color: #d05050; }
+}
+.title-button.danger:focus-visible { border-color: #d05050; }
+
+/* Settings: rows of a label and its control, then the close button */
 #settings-close { align-self: stretch; }
 .setting {
     display: flex;

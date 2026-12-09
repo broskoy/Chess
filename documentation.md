@@ -130,7 +130,8 @@ These carry over from standard chess, with a few deliberate changes.
 - [x] Settings is one dialog over a dimmed screen (like an Android dialog), opened from the title screen and from the gear in the game's side bar (or Esc in the game). Like most games, there's a single settings place that every menu opens, rather than the same controls repeated in several places. Only Sound for now, as an on/off switch
   - It's a dialog rather than a screen so the game stays visible behind it. (Switching screens wouldn't lose the game either: screens are only hidden, and the game stays in memory.)
   - Opened in the game, it **pauses** it: the button says Resume, undo is blocked, and the bot keeps thinking but holds its move until you resume, then plays it after a short delay so you see it happen
-- Later: a confirmation (or a Continue button on the title screen) before the home button leaves a game in progress, and saving the game in the browser so it survives a reload. The copy button's text format could store it
+- [x] The home button asks "Leave this game?" (Stay / Leave) when a game is in progress: started and not over. Otherwise it leaves straight away. Stay has the focus, so Enter doesn't leave by accident; Esc also stays. The game is paused while it asks, like with Settings
+- Later: saving the game in the browser so it survives a reload, with a Continue button on the title screen. The copy button's text format could store it
 - [ ] Card artwork
 - Later: Alchemist starting budget, opponent choice, rounds
 

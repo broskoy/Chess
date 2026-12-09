@@ -432,7 +432,7 @@ const ui = new ChessUI({
 document.getElementById('restart').onclick = () => ui.newGame();
 document.getElementById('undo').onclick = () => ui.undo();
 document.addEventListener('keydown', event => {
-    if (gameScreen.hidden || settingsDialog.open) return;
+    if (gameScreen.hidden || document.querySelector('dialog[open]')) return;
     if ((event.ctrlKey || event.metaKey) && event.key === 'z') {
         event.preventDefault();
         ui.undo();
@@ -466,7 +466,7 @@ settingsClose.onclick = () => settingsDialog.close();
 document.getElementById('open-settings').onclick = openSettings;
 document.getElementById('open-game-settings').onclick = openSettings;
 document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || settingsDialog.open) return;
+    if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
     if (!menuScreen.hidden) showScreen(titleScreen);
     else if (!gameScreen.hidden) {
         // Without this, the browser treats the same key press as closing the dialog.
@@ -485,10 +485,30 @@ setupMenu({
         showScreen(gameScreen);
     },
 });
-document.getElementById('to-menu').onclick = () => {
+
+// The home button asks first if leaving would lose a game in progress (one that has
+// started and isn't over). While it asks, the game is paused. Esc or Stay go back.
+const leaveDialog = document.getElementById('leave-game');
+function leaveGame() {
     ui.stopBot();
+    ui.resume();   // un-pauses; the bot's held move was dropped by stopBot
     showScreen(titleScreen);
+}
+document.getElementById('to-menu').onclick = () => {
+    if (ui.status.result !== 'playing' || ui.moves.length === 0) {
+        leaveGame();
+        return;
+    }
+    ui.pause();
+    leaveDialog.returnValue = '';
+    leaveDialog.showModal();
 };
+document.getElementById('leave-stay').onclick = () => leaveDialog.close();
+document.getElementById('leave-confirm').onclick = () => leaveDialog.close('leave');
+leaveDialog.addEventListener('close', () => {
+    if (leaveDialog.returnValue === 'leave') leaveGame();
+    else ui.resume();
+});
 showScreen(titleScreen);
 
 // Copies the game so far (rulers and every move) to the clipboard, e.g. to share a

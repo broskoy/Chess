@@ -20,7 +20,7 @@
 
     <!-- Settings: one dialog, opened from the title screen and with the gear in the game.
          While it's open over a game, the game is paused. -->
-    <dialog id="settings" aria-labelledby="settings-heading">
+    <dialog id="settings" class="dialog" aria-labelledby="settings-heading">
         <h2 id="settings-heading">Settings</h2>
         <div class="setting">
             <span id="sound-label">Sound</span>
@@ -29,6 +29,17 @@
             </button>
         </div>
         <button id="settings-close" class="title-button">Close</button>
+    </dialog>
+
+    <!-- Asked by the home button when a game is in progress. "Stay" comes first, so it
+         has the focus and Enter doesn't leave by accident. -->
+    <dialog id="leave-game" class="dialog" aria-labelledby="leave-heading">
+        <h2 id="leave-heading">Leave this game?</h2>
+        <p>The game in progress will be lost.</p>
+        <div class="dialog-buttons">
+            <button id="leave-stay" class="title-button">Stay</button>
+            <button id="leave-confirm" class="title-button danger">Leave</button>
+        </div>
     </dialog>
 
     <!-- Campaign: choose your ruler -->
