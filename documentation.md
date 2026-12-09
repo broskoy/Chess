@@ -1,15 +1,13 @@
 # Chess with Rulers — Plan
 
-A single-player chess game against a bot, where each side's king is a **ruler** with a special ability. The first two rulers are the **Necromancer**, who raises the most recent dead piece, and the **Alchemist**, who converts pieces using a budget.
-
-(The name is a placeholder.)
+A single-player chess game against a bot, where each side's king is a ruler with a special ability. The first two rulers are the **Necromancer**, who raises the most recent dead piece, and the **Alchemist**, who converts pieces using a budget.
 
 ## Direction
 
 - **Rulers replace the king.** A ruler moves and is captured like a king, and capturing it wins. Each ruler adds one ability, used instead of a normal move.
 - **Bot only.** You play against the bot, eventually over **multiple rounds** with different rulers and armies.
-- **Fun over fairness.** Rulers don't need to be balanced against each other. Since it's single-player, what matters is that each round feels beatable but tense, which is tuned with the bot's strength, its ruler and its army.
-- **Asymmetric playstyles.** The Necromancer generates value over time, so it plays defensively to grow its army. The Alchemist can start with a larger budget and rush.
+- **Fun over fairness.** Rulers should be balanced against each other to a certain degree. Since it's single player, what matters is that rounds feel beatable but tense, which is tuned with the bot's strength, its ruler and its army.
+- **Asymmetric playstyles.** The Necromancer generates value over time, so it plays defensively to grow its army. The Alchemist can start with a larger budget and rush. Gameplay should favor these interactions to not repeat the same strategy.
 
 ### Why not drops anymore
 The first version let you drop captured pieces back onto the board (like shogi / Crazyhouse). Play-testing showed this reduces tactics and rewards aggression too much: every capture counts twice, so games turn into attacking races. The ruler abilities are deliberately local and limited instead. The drop code lives in the git history (commits "Add drops to the engine" through "Add a rules panel") if it's ever needed again.
