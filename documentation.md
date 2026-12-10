@@ -80,6 +80,42 @@ These carry over from standard chess, with a few deliberate changes.
 ### Castling
 - Tracked as rights in the game state (lost when the king moves or a rook's corner is moved from or captured on), not through the rook's `hasMoved`. A rook that is resurrected or created on a1/h1 can't castle.
 
+## Campaign (draft)
+
+A run-based campaign: pick a ruler, descend, collect pieces and upgrades along the way, and fight your way to the bottom. Written down early so levels are built on a fixed premise rather than reworked after testing.
+
+### Premise
+- **The depths opened.** Below the known world lies a hollow earth, layer after layer, each deeper one more dangerous and more rewarding.
+- **Every faction sends someone down.** A kingdom sends its representative; others go on their own (the Alchemist goes because he wants to, and doesn't need a monarchy behind him). Choosing a ruler card means choosing who goes down. Nobody has to be a hero: each has their own reason, so the Necromancer fits as well as the King.
+- **Rivals:** the other factions' representatives are down there too, racing for the same loot. They're the infighting: met as enemies along the way.
+- **Natives:** the depths have their own inhabitants (goblins, golems, deeper things) who belong to no faction. Since nobody plays them, they don't need to be fair.
+- Why this premise: there's no ending where one playable ruler beats all the others (which would drag as rulers are added), no forced alliance between rulers who wouldn't get along, and full freedom for asymmetric enemies.
+
+### Structure
+- **Layers are the acts.** Each layer has its own native faction and its own board rule (ideas: blocked squares in tunnels, cave-ins that close squares mid-fight, darkness where you only see near your pieces). Terrain is probably the strongest tool for short, asymmetric fights.
+- **A map per layer** with different kinds of stops: fights, challenges, elites, recruiting or a shop, events, and the layer's boss.
+- **Fights are small.** Chess games are long, so fights use fewer pieces, and many are **challenges** instead of full games: survive N turns against an overwhelming army, protect a piece, capture a target.
+- **Bosses and elites have overpowered abilities**, meant as puzzles. They're always shown before they happen (like enemy intents in Slay the Spire), so they can be planned around.
+- **Your army is your deck and carries over.** Pieces survive fights by default. Losing pieces for good happens only where an enemy makes it the threat (a boss that destroys what it captures).
+- **Rival fights have stakes:** the loser gives up loot (a card). Natives just block the way.
+- **Rewards are cards** from three pools: pieces, the ruler's own upgrades (each ruler has its own pool, like a class), and general relics. **Curses** are the restrictions. Each category gets its own card frame, so a choice is recognizable at a glance. Cards decide *what*; a setup step on the board before a fight decides *where*.
+- **Campaign:** one run per ruler, like chapters. Permanent progress is **unlocks, not power**: new rulers, more upgrades in the pools, higher difficulty levels. Permanent stat boosts would undo the balance work.
+- **Balance:** the playable rulers still need to be roughly even against each other (they meet as rivals, and picking one shouldn't be a trap). Everything native is free to be asymmetric.
+- Natives can start as **reskins** of the standard pieces (new art, same moves), with one or two unique pieces per layer later.
+
+### Open questions
+- **What's at the bottom?** The thing that draws every faction down, and what the final boss guards. This is the goal of a run.
+- **Run health:** what ends a run? Options: the ruler has a few lives and losing a fight costs one; failing a challenge only costs its reward; a loss costs a piece of your choice.
+- **What happens when a run ends** (in victory or not)? Loot brought back to the surface could feed the faction's unlocks.
+- **Run length:** how many layers, and how many stops per layer.
+- **Naming:** the playable leader is a representative, not always a monarch. "Ruler" can stay as the rules term for the piece whose capture loses.
+- Does the player always play white? (Rivals and natives might start differently anyway.)
+
+### Build order
+1. A straight run without a map: pick a ruler, 3–4 small fights of rising difficulty, a card pick after each win, and a setup step to place new pieces. Test whether carrying the army over is fun, and how long a run takes.
+2. Challenges (survive N turns) and one native faction with a board rule.
+3. The map and the other kinds of stops.
+
 ## Open questions (decide through play-testing)
 
 - **Necromancer:**
@@ -150,6 +186,8 @@ Built in steps that are each playable. The bot ([src/bot.js](src/bot.js)) only u
 - [ ] Teach it the rest of the rulers' potential. Resurrecting and converting are already moves, so the search sees what they do; what it can't see yet is an open grave's threat (a strong enemy piece waiting, a piece tied to the grave). That value starts at 0
 - [ ] Difficulty levels (how deep it looks)
 
+**What each bot is for.** The campaign's difficulty comes from the run (buffs, restrictions, armies, board rules), not from a maximally strong bot. A strong bot is for balance testing in self-play behind the scenes, and as an "Insane" level in the sandbox for fun. Target around 2000 Elo with classic methods only, no neural networks: transposition table and better move ordering, then pruning (null-move, late-move reductions) and piece-square tables, then tuning the evaluation from self-play results. Each step is measured in self-play against the previous version. Shelved for now.
+
 **Tuning by self-play, not guessing.** Nobody knows yet what an open grave is worth, or whether one pawn per alchemy point is the right weight. [tools/selfplay.mjs](tools/selfplay.mjs) plays bot-against-bot games and reports win rates, so those values and ruler balance can be measured.
 
 First results (2026-10-31): 100 games per pair, depth 3, Alchemist budget 0. With this sample each count is only good to about ±10.
@@ -175,8 +213,9 @@ After the grave change (it now holds the last piece the Necromancer captured), s
 
 - Raises roughly doubled per game, and the Necromancer went from losing 2 to 1 against the Alchemist to about even. With these bots it's now as strong against the King as the Alchemist is.
 
-### Phase 5 — Rounds and armies
-- [ ] Multiple rounds against the bot with different rulers
+### Phase 5 — Campaign
+See [Campaign (draft)](#campaign-draft) for the premise and plan.
+- [ ] A straight run of small fights with card rewards between them (build order step 1)
 - [ ] Army budgets and different starting setups
 
 ### Polish (done so far)
