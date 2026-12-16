@@ -20,7 +20,6 @@ The first version let you drop captured pieces back onto the board (like shogi /
 - **Only enemy pieces can be raised, and the Necromancer's own deaths don't touch the grave.** The opponent's captures can't change it.
   - Why only enemy pieces: raising your own rewarded throwing strong pieces into danger, and reviving your own bishop with check felt more annoying than interesting.
   - Why own deaths don't count: originally the grave held the last death from either side, but in play the ability was rarely usable. The opponent could replace the grave with any capture, and an ordinary exchange replaced it straight away. Now a recapture leaves the enemy piece standing on the grave, tied down.
-- A raised piece counts as already moved, so a raised pawn has **no double step**.
 - The grave square must be **empty**. Right after a capture, the capturing piece stands on the grave and blocks it. The grave opens only once that piece moves away. This keeps the ability tame for now.
 - Range: anywhere on the board (the grave's location is the only constraint).
 - **Tactics this creates:**
@@ -50,7 +49,6 @@ The first version let you drop captured pieces back onto the board (like shogi /
 - **New pawns only in your own half** (ranks 1–4 for white, 5–8 for black). A pawn made by alchemy hasn't marched anywhere. This also blocks two exploits:
   - Creating a pawn next to promotion that promotes straight away.
   - A points farm: rook on the 7th → pawn (+4), promote back to a rook, repeat.
-- A converted piece counts as moved, so a new pawn has no double step. Converting a rook on its corner ends that castling right.
 - **Starting budget** is a setting (default 0, applies to new games). It's the main tuning lever: a bigger budget suits the Alchemist's rushing playstyle against the slower Necromancer.
 - Known shortcut, accepted for now: a pawn about to promote can become a rook for free, then a queen for 4 points (queen promotion for 4 points and an extra turn). Watch it in play-testing.
 - The same point values can define **army budgets**, allowing different starting setups per round.
@@ -62,23 +60,24 @@ These carry over from standard chess, with a few deliberate changes.
 ### King capture
 - The ruler can be captured, and **capturing it wins the game**. Moves that leave your ruler attacked are allowed, so mistakes are punished rather than prevented.
 - Checkmate still works in practice: every move loses the ruler next turn. Stalemate becomes a loss, since you have to move into capture.
-- Castling still can't start from, pass through or land on an attacked square.
 - The ruler is highlighted when attacked, and a sound plays.
 - The engine setting `kingCapture` (on, not exposed in the game) switches back to standard check rules. The tests use it.
 
-### Pawn double step
-- A pawn's double step depends on a per-piece **`hasMoved` flag**, not on its rank. This matters for pieces that come back (resurrected) or change type (converted).
+### No pawn double step
+- Removed. Pawns move one square at a time, even from their starting rank. Double steps pushed pawns too far too fast, and without en passant nothing held a double-stepping pawn back. It also removes the question of whether a raised, converted or campaign-placed pawn has moved.
+- Pawns are still the most problematic piece. They may be reworked later so promotion stops being a dilemma.
 
 ### Promotion
 - A pawn reaching the last rank **promotes to a rook** for now. Some promotion is needed so pushing pawns stays a goal, but a free queen is too strong.
 - Rulers may get their own promotion rules later.
 
 ### No en passant
-- Removed. It exists to stop a double-stepping pawn from slipping past an enemy pawn, a subtlety that matters little next to the ruler abilities, and many casual players don't know it.
+- Removed. It exists to stop a double-stepping pawn from slipping past an enemy pawn, which can't happen without double steps, and many casual players don't know it.
 - It also means every capture leaves the dead piece under the capturer, so every grave starts blocked.
 
-### Castling
-- Tracked as rights in the game state (lost when the king moves or a rook's corner is moved from or captured on), not through the rook's `hasMoved`. A rook that is resurrected or created on a1/h1 can't castle.
+### No castling
+- Removed. It makes no sense with campaign formations, where the ruler and rooks rarely stand on their usual squares, and it was another rule tied to pieces that have or haven't moved. An artifact could give something similar (such as swapping the ruler with a rook) later.
+- With both gone, the engine has no per-piece `hasMoved` flag and no castling rights: a piece is just its type and color.
 
 ## Campaign (draft)
 
@@ -140,12 +139,11 @@ A run-based campaign: pick a ruler, descend, collect pieces and upgrades along t
 ### Phase 1 — Standard chess (done)
 - [x] Check, checkmate and stalemate (standard rules mode)
 - [x] King capture rule (setting, on by default)
-- [x] Castling
+- [x] Castling (removed later, along with the pawn double step)
 - [x] Promotion (rook only for now; the UI shows a picker only when there's a choice)
 - [x] Removed en passant
-- [x] Per-piece `hasMoved` flag; castling rights tracking
 - [x] Game-over message, restart, undo
-- [x] Threefold repetition is a draw. A position includes the board (and which pawns can still double step), turn, castling rights, the graves and the Alchemist budgets. The UI checks it over its list of positions; the engine state doesn't keep history, to keep copying cheap for the bot.
+- [x] Threefold repetition is a draw. A position includes the board, turn, the graves and the Alchemist budgets. The UI checks it over its list of positions; the engine state doesn't keep history, to keep copying cheap for the bot.
 - Skipped for now: the 50-move rule. Probably rare here; add it if play-testing shows games dragging on. If added, conversions shouldn't reset the count (free knight-bishop swaps could stall forever).
 - Not a draw: lone rulers. Wandering around until someone slips up isn't fun, but abilities make "can anyone still win?" hard to decide. Idea for later: a 10-turn limit once both sides are below 5 material.
 - Later: post-game review (step back and forward through a finished game, or a copied one). Every position is already stored, so it's mostly UI.
@@ -230,7 +228,7 @@ See [Campaign (draft)](#campaign-draft) for the premise and plan.
   - **Content** in [src/content/campaign.js](src/content/campaign.js): the starting army (ruler, bishop, knight, 4 pawns: 10 points), four hand-written fights whose enemy armies grow (6, 11, 21 and 28 points, the last a rival Necromancer), and the card weights
   - **The run** ([src/campaign.js](src/campaign.js)) is plain data saved in the browser after every step, so leaving or reloading continues it. Stages: formation, fight, reward, place, then won or lost
   - **Formation:** your army against the next enemy, shown before the fight. Click a piece, then a square on your first two ranks, to move it there or swap it. The formation lasts for the whole run, so it only needs editing when you want to
-  - **Fights** start from that position (the engine can start from any position; copied games record it, and who moves first, in a Position header). Every piece starts unmoved, so pawns may double step. Leaving a fight sends you back to the formation and it starts over (for now this also allows retrying a fight that's going badly)
+  - **Fights** start from that position (the engine can start from any position; copied games record it, and who moves first, in a Position header). Leaving a fight sends you back to the formation and it starts over (for now this also allows retrying a fight that's going badly)
   - **The enemy moves first.** Found in play-testing: with small armies there are open lines, and white moving first let a formation line up on an undefended enemy piece and take it on move one (a bishop on h2 against the knight on b8). Now the enemy reacts to your formation instead, and your own undefended pieces are your risk. To keep that fair, the formation screen tints the squares the enemy attacks at the start red, and a fight can't start with your ruler on one
   - **Design rule for fights:** enemy armies shouldn't attack much of your two ranks at the start, so a safe formation always exists. Currently only the last fight does (its rooks see down the open a- and h-files: 4 squares)
   - **Bot strength per fight** (`bot` in the content): how many moves ahead it looks, from 1 in the first fight to 3 in the third, and full strength (its usual time limit) in the last. Also found in play-testing: at full strength the first fight was very hard, since the bot keeps its pawns on the other color from your bishop and refuses trades
@@ -294,10 +292,10 @@ See [Campaign (draft)](#campaign-draft) for the premise and plan.
 - [tools/selfplay.mjs](tools/selfplay.mjs): plays bot-against-bot games and reports win rates.
 
 ### Engine design
-- **Game state is one plain object**: board, turn, castling rights, each Necromancer's grave, Alchemist budgets and settings (including each side's ruler). Everything the rules depend on lives there.
+- **Game state is one plain object**: board, turn, each Necromancer's grave, Alchemist budgets and settings (including each side's ruler). Everything the rules depend on lives there.
 - **Pure functions**: `applyMove(state, move)` returns a new state and never changes the old one. Pieces are never mutated, so copies can share them cheaply.
 - **Abilities are move types**, so the UI, undo and the bot handle them like any other move:
-  - Board move: `{ type: 'move', from, to, castle?, promotion? }`
+  - Board move: `{ type: 'move', from, to, promotion? }`
   - Resurrect: `{ type: 'resurrect', to }` (the grave holds the square and piece)
   - Convert (Alchemist): `{ type: 'convert', at, into }`
 - Legal move generation: generate all moves including abilities, then (in standard-rules mode) discard any that leave your own king in check.

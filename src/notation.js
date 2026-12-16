@@ -1,11 +1,11 @@
 // Writing games down and reading them back, in a PGN-like format: header lines with
 // the rulers and rules, then the numbered moves. Real PGN has no way to write a
 // resurrection or a conversion, so moves use coordinates instead of standard notation:
-//   e2e4, e1g1 (castling), e7e8r (promotion)   a move from one square to another
+//   e2e3, e7e8r (promotion)                    a move from one square to another
 //   N@d5                                       raise a knight from the grave on d5
 //   d4=B                                       the Alchemist turns the piece on d4 into a bishop
 // A game that didn't start from the usual position (a campaign fight) also has a
-// Position header: the board in FEN's placement format (every piece unmoved), then
+// Position header: the board in FEN's placement format, then
 // w or b for the side that moved first.
 // No DOM access, so games can also be replayed in Node.
 

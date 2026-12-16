@@ -44,8 +44,8 @@ export function opponent(color) {
     return color === WHITE ? BLACK : WHITE;
 }
 
-function makePiece(type, color, extra = {}) {
-    return { type, color, hasMoved: false, ...extra };
+function makePiece(type, color) {
+    return { type, color };
 }
 
 export function createInitialState(settings = {}) {
@@ -60,12 +60,6 @@ export function createInitialState(settings = {}) {
     const state = {
         board,
         turn: WHITE,
-        // Castling is tracked as rights rather than via rook.hasMoved, so a rook
-        // that arrives on a1/h1 some other way can never castle.
-        castling: {
-            white: { kingside: true, queenside: true },
-            black: { kingside: true, queenside: true },
-        },
         // Each Necromancer's grave: where the last piece they captured died, { r, c, piece }.
         graves: { white: null, black: null },
         settings: { ...DEFAULT_SETTINGS, ...settings },
@@ -76,54 +70,36 @@ export function createInitialState(settings = {}) {
     return state;
 }
 
-// Parses standard FEN: board, turn and castling rights. The en passant and
-// move-count fields are ignored, since this game has neither.
+// Parses standard FEN: board and turn. The castling, en passant and move-count
+// fields are ignored, since this game has none of them.
 export function fromFEN(fen, settings = {}) {
-    const [placement, turn = 'w', castling = '-'] = fen.trim().split(/\s+/);
+    const [placement, turn = 'w'] = fen.trim().split(/\s+/);
     const state = createInitialState(settings);
 
-    state.board = placement.split('/').map((row, r) => {
+    state.board = placement.split('/').map(row => {
         const cells = [];
         for (const ch of row) {
             if (/\d/.test(ch)) {
                 for (let i = 0; i < Number(ch); i++) cells.push(null);
             } else {
                 const color = ch === ch.toUpperCase() ? WHITE : BLACK;
-                const type = FEN_TYPES[ch.toLowerCase()];
-                const startRow = color === WHITE ? 6 : 1;
-                cells.push(makePiece(type, color, { hasMoved: type === 'pawn' && r !== startRow }));
+                cells.push(makePiece(FEN_TYPES[ch.toLowerCase()], color));
             }
         }
         return cells;
     });
     state.turn = turn === 'b' ? BLACK : WHITE;
-    state.castling = {
-        white: { kingside: castling.includes('K'), queenside: castling.includes('Q') },
-        black: { kingside: castling.includes('k'), queenside: castling.includes('q') },
-    };
     return state;
 }
 
 // A game starting from any position, such as a campaign fight: your formation
-// against an encounter's army. `pieces` is a list of { type, color, r, c }. Every
-// piece starts unmoved (so pawns may double step from wherever they stand), and a
-// side may castle if its ruler and a rook stand on their usual starting squares.
+// against an encounter's army. `pieces` is a list of { type, color, r, c }.
 // `turn` is the side that moves first.
 export function createCustomState(pieces, settings = {}, { turn = WHITE } = {}) {
     const state = createInitialState(settings);
     state.turn = turn;
     state.board = Array.from({ length: 8 }, () => Array(8).fill(null));
     for (const { type, color, r, c } of pieces) state.board[r][c] = makePiece(type, color);
-    for (const color of [WHITE, BLACK]) {
-        const row = homeRow(color);
-        const king = state.board[row][4];
-        const hasKing = king !== null && king.type === 'king' && king.color === color;
-        const hasRook = c => {
-            const rook = state.board[row][c];
-            return rook !== null && rook.type === 'rook' && rook.color === color;
-        };
-        state.castling[color] = { kingside: hasKing && hasRook(7), queenside: hasKing && hasRook(0) };
-    }
     return state;
 }
 
@@ -150,7 +126,7 @@ export function getPiece(state, r, c) {
 // --- Move generation ---------------------------------------------------------
 //
 // Moves are plain objects:
-//   { type: 'move', from: {r, c}, to: {r, c}, castle?, promotion? }
+//   { type: 'move', from: {r, c}, to: {r, c}, promotion? }
 //   { type: 'resurrect', to: {r, c} }              Necromancer raises the piece in the grave
 //   { type: 'convert', at: {r, c}, into }           Alchemist turns the piece at `at` into type `into`
 
@@ -176,11 +152,8 @@ function pieceMoves(state, r, c) {
             }
         };
 
-        if (isEmpty(r + dir, c)) {
-            addPawn(r + dir, c);
-            // Double step depends on the piece's hasMoved flag, not its rank.
-            if (!piece.hasMoved && isEmpty(r + 2 * dir, c)) addPawn(r + 2 * dir, c);
-        }
+        // Pawns only ever step one square: there is no double step.
+        if (isEmpty(r + dir, c)) addPawn(r + dir, c);
         for (const dc of [-1, 1]) {
             if (isEnemy(r + dir, c + dc)) addPawn(r + dir, c + dc);
         }
@@ -212,39 +185,11 @@ function pieceMoves(state, r, c) {
             tc += dc;
         }
     }
-
-    if (piece.type === 'king' && r === homeRow(piece.color) && c === 4) {
-        moves.push(...castlingMoves(state, piece.color));
-    }
     return moves;
 }
 
 function homeRow(color) {
     return color === WHITE ? 7 : 0;
-}
-
-// The king may not castle out of, through, or into an attacked square.
-// This applies under king capture rules too.
-function castlingMoves(state, color) {
-    const row = homeRow(color);
-    const enemy = opponent(color);
-    if (isSquareAttacked(state, row, 4, enemy)) return [];
-
-    const sides = [
-        // side, rook column, columns that must be empty, columns the king crosses (last = destination)
-        ['kingside', 7, [5, 6], [5, 6]],
-        ['queenside', 0, [1, 2, 3], [3, 2]],
-    ];
-    const moves = [];
-    for (const [side, rookCol, mustBeEmpty, kingPath] of sides) {
-        const rook = state.board[row][rookCol];
-        if (!state.castling[color][side]) continue;
-        if (!rook || rook.type !== 'rook' || rook.color !== color) continue;
-        if (mustBeEmpty.some(col => state.board[row][col] !== null)) continue;
-        if (kingPath.some(col => isSquareAttacked(state, row, col, enemy))) continue;
-        moves.push({ type: 'move', from: { r: row, c: 4 }, to: { r: row, c: kingPath[kingPath.length - 1] }, castle: side });
-    }
-    return moves;
 }
 
 // A Necromancer can raise the last piece they captured, on the square where it
@@ -404,21 +349,17 @@ export function getStatus(state, legalMoves = getLegalMoves(state)) {
 // The state doesn't keep the game's history (copying it on every move would slow
 // down searching), so repetition is checked over a list of states kept by the caller.
 
-// Everything that decides which moves are possible, as a string: the board
-// (including whether each pawn may still double step), turn, castling rights,
-// the grave and the Alchemist budgets. Two states with the same key are the same position.
+// Everything that decides which moves are possible, as a string: the board, turn,
+// the graves and the Alchemist budgets. Two states with the same key are the same position.
 export function positionKey(state) {
     const squares = state.board.flat().map(p => {
         if (p === null) return '.';
         const letter = p.type === 'knight' ? 'n' : p.type[0];
-        const symbol = p.color === WHITE ? letter.toUpperCase() : letter;
-        return p.type === 'pawn' && !p.hasMoved ? symbol + '*' : symbol;
+        return p.color === WHITE ? letter.toUpperCase() : letter;
     });
-    const { castling, graves, budget } = state;
-    const rights = [castling.white.kingside, castling.white.queenside, castling.black.kingside, castling.black.queenside]
-        .map(Number).join('');
+    const { graves, budget } = state;
     const graveKey = grave => grave ? `${grave.r}${grave.c}${grave.piece.type}` : '-';
-    return [squares.join(''), state.turn, rights, graveKey(graves.white), graveKey(graves.black),
+    return [squares.join(''), state.turn, graveKey(graves.white), graveKey(graves.black),
         budget.white, budget.black].join(' ');
 }
 
@@ -436,7 +377,6 @@ function cloneState(state) {
     return {
         ...state,
         board: state.board.map(row => row.slice()),
-        castling: { white: { ...state.castling.white }, black: { ...state.castling.black } },
         budget: { ...state.budget },
         graves: { ...state.graves },
     };
@@ -457,18 +397,8 @@ export function applyMove(state, move) {
         next.graves[color] = { r: to.r, c: to.c, piece: captured };
     }
 
-    next.board[to.r][to.c] = move.promotion
-        ? makePiece(move.promotion, piece.color, { hasMoved: true })
-        : { ...piece, hasMoved: true };
+    next.board[to.r][to.c] = move.promotion ? makePiece(move.promotion, piece.color) : piece;
     next.board[from.r][from.c] = null;
-
-    if (move.castle) {
-        const [rookFrom, rookTo] = move.castle === 'kingside' ? [7, 5] : [0, 3];
-        next.board[from.r][rookTo] = { ...next.board[from.r][rookFrom], hasMoved: true };
-        next.board[from.r][rookFrom] = null;
-    }
-
-    updateCastlingRights(next, piece, from, to);
     next.turn = opponent(color);
     return next;
 }
@@ -477,8 +407,7 @@ export function applyMove(state, move) {
 function applyResurrect(next, color) {
     const { r, c, piece } = next.graves[color];
     // The raised enemy piece joins the Necromancer's side.
-    // It counts as moved, so a raised pawn has no double step.
-    next.board[r][c] = makePiece(piece.type, color, { hasMoved: true });
+    next.board[r][c] = makePiece(piece.type, color);
     next.graves[color] = null;
     next.turn = opponent(color);
     return next;
@@ -488,26 +417,7 @@ function applyConvert(next, move, color) {
     const { at, into } = move;
     const piece = next.board[at.r][at.c];
     next.budget[color] -= conversionCost(piece.type, into);
-    // A converted piece counts as moved, so a new pawn has no double step.
-    next.board[at.r][at.c] = makePiece(into, color, { hasMoved: true });
-    // Converting a rook on its corner ends that castling right.
-    updateCastlingRights(next, piece, at, at);
+    next.board[at.r][at.c] = makePiece(into, color);
     next.turn = opponent(color);
     return next;
-}
-
-function updateCastlingRights(state, piece, from, to) {
-    if (piece.type === 'king') {
-        state.castling[piece.color] = { kingside: false, queenside: false };
-    }
-    // Any move from or onto a rook's starting corner ends that castling right.
-    const corners = [
-        [7, 0, WHITE, 'queenside'], [7, 7, WHITE, 'kingside'],
-        [0, 0, BLACK, 'queenside'], [0, 7, BLACK, 'kingside'],
-    ];
-    for (const [r, c, color, side] of corners) {
-        if ((from.r === r && from.c === c) || (to.r === r && to.c === c)) {
-            state.castling[color][side] = false;
-        }
-    }
 }

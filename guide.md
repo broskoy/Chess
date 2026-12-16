@@ -4,13 +4,13 @@ Chess, but each side's king is a **ruler** with a special power. Choose **Campai
 
 ## What's different from normal chess
 
-- **Rulers replace kings.** Every ruler moves like a chess king: one square in any direction, and it can castle.
+- **Rulers replace kings.** Every ruler moves like a chess king: one square in any direction.
 - **Capture the ruler to win.** There's no checkmate. You're allowed to leave your ruler in danger, but if the opponent captures it, you lose. When your ruler is attacked, its square turns red and a warning sound plays.
 - **No safe moves left?** If every move you have puts your ruler in danger, you still have to pick one. Running out of safe moves (a stalemate in normal chess) is a loss.
 - **Draws:** the same position three times is a draw. The turn light then parks in the middle in gray.
+- **Pawns move one square at a time**, even on their first move.
 - **Pawns promote to a rook**, not a queen.
-- **No en passant.** Pawns can only capture diagonally onto the square where the enemy piece stands.
-- **Castling** works as usual. Your ruler can't castle out of, through, or into an attacked square.
+- **No castling** and **no en passant**.
 
 ## Around the board
 
@@ -33,7 +33,6 @@ Raises fallen enemies to fight for you.
 - On your turn, instead of moving, you can **raise** the piece in the grave. It comes back on that square, on your side.
 - You can only raise **enemy pieces**. Losing your own pieces doesn't change the grave, and your opponent's captures can't move it.
 - The grave square must be **empty**. Right after your capture, your own piece is standing on the grave, so it's blocked until a piece moves away. If the opponent recaptures, their piece stands on it instead.
-- A raised pawn has already used its first move, so it can't move two squares.
 - The purple box in your row shows the piece you could raise. It's faded while the grave is blocked, and glows when you can raise it.
 - When you can raise a piece, the grave's border pulses. Click the grave or your purple box to raise.
 
@@ -64,7 +63,6 @@ Turns pieces into other pieces using a budget of points.
 - **Budget** is shown in the blue box below. You usually start with 0.
 - **New pawns** can only be made in your own half of the board.
 - **Conversion buttons** in your row light up when you select one of your pieces. Greyed options aren't allowed right now, hover over one to see why.
-- **A converted piece counts as moved**, so a new pawn can't move two squares.
 
 **Tips for playing the Alchemist**
 
@@ -80,9 +78,8 @@ Turns pieces into other pieces using a budget of points.
 
 Worth 1 point.
 
-- Moves one square straight ahead, or two from its starting square if it hasn't moved yet.
+- Moves one square straight ahead, never two.
 - Captures one square diagonally forward.
-- A pawn that was raised by the Necromancer or made by the Alchemist counts as having moved, so it can't move two squares.
 - **No en passant.**
 - Reaching the last rank, it **promotes to a rook**.
 
@@ -105,7 +102,6 @@ Worth 3 points.
 Worth 5 points.
 
 - Moves straight along ranks and files, any distance.
-- Castles with the ruler, if neither has moved. A rook that was raised or made on a corner square can't castle.
 - This is what pawns promote to.
 
 ### Queen

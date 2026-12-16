@@ -16,14 +16,12 @@ function perft(state, depth) {
     return count;
 }
 
-// Castling, en passant and promotion can't happen in the first 4 plies,
-// so these known values already hold without them.
+// Without double steps each side opens with 8 pawn steps and 4 knight moves,
+// and the first two plies can't interfere with each other.
 test('perft from the starting position', () => {
     const start = createInitialState(STANDARD);
-    assert.equal(perft(start, 1), 20);
-    assert.equal(perft(start, 2), 400);
-    assert.equal(perft(start, 3), 8902);
-    assert.equal(perft(start, 4), 197281);
+    assert.equal(perft(start, 1), 12);
+    assert.equal(perft(start, 2), 144);
 });
 
 test("fool's mate is checkmate", () => {
@@ -43,22 +41,12 @@ test('pinned pieces cannot move off the pin', () => {
     assert.equal(bishopMoves.length, 0);
 });
 
-test('a pawn that has not moved can double step from any rank', () => {
-    // The double step depends on the hasMoved flag: white pawn on e4 with hasMoved = false.
-    const state = fromFEN('4k3/8/8/8/8/8/8/4K3 w - - 0 1');
-    state.board[4][4] = { type: 'pawn', color: 'white', hasMoved: false };
+test('pawns step one square, even from their starting rank', () => {
+    const state = createInitialState();
     const targets = getLegalMoves(state)
-        .filter(m => m.from.r === 4 && m.from.c === 4)
+        .filter(m => m.from.r === 6 && m.from.c === 4)
         .map(m => m.to.r);
-    assert.deepEqual(targets.sort(), [2, 3]);
-});
-
-test('moving a rook removes that castling right', () => {
-    const state = fromFEN('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');
-    const rookMove = getLegalMoves(state).find(m => m.from.r === 7 && m.from.c === 7 && m.to.r === 6);
-    const next = applyMove(state, rookMove);
-    assert.deepEqual(next.castling.white, { kingside: false, queenside: true });
-    assert.deepEqual(next.castling.black, { kingside: true, queenside: true });
+    assert.deepEqual(targets, [5]);
 });
 
 test('with king capture, moving into check is allowed', () => {
@@ -83,41 +71,18 @@ test('with king capture, a stalemate position is not over yet', () => {
     assert.ok(getLegalMoves(state).length > 0);
 });
 
-const castles = state => getLegalMoves(state).filter(m => m.castle).map(m => m.castle).sort();
-
-test('castling on both sides', () => {
+test('there is no castling', () => {
     const state = fromFEN('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');
-    assert.deepEqual(castles(state), ['kingside', 'queenside']);
-
-    const kingside = getLegalMoves(state).find(m => m.castle === 'kingside');
-    const next = applyMove(state, kingside);
-    assert.equal(next.board[7][6].type, 'king');
-    assert.equal(next.board[7][5].type, 'rook');
-    assert.equal(next.board[7][7], null);
-    assert.deepEqual(next.castling.white, { kingside: false, queenside: false });
+    const kingTargets = getLegalMoves(state).filter(m => m.from.r === 7 && m.from.c === 4).map(m => m.to.c);
+    assert.deepEqual([...new Set(kingTargets)].sort(), [3, 4, 5]);
 });
 
-test('no castling out of, through, or into an attacked square', () => {
-    // Out of check: the e4 rook attacks e1.
-    assert.deepEqual(castles(fromFEN('4k3/8/8/8/4r3/8/8/R3K2R w KQ - 0 1')), []);
-    // Through: the f4 rook attacks f1, so only queenside remains.
-    assert.deepEqual(castles(fromFEN('4k3/8/8/8/5r2/8/8/R3K2R w KQ - 0 1')), ['queenside']);
-    // Into: the g4 rook attacks g1. Same for king capture rules and standard rules.
-    assert.deepEqual(castles(fromFEN('4k3/8/8/8/6r1/8/8/R3K2R w KQ - 0 1')), ['queenside']);
-    assert.deepEqual(castles(fromFEN('4k3/8/8/8/6r1/8/8/R3K2R w KQ - 0 1', STANDARD)), ['queenside']);
-    // b1 may be attacked: the king never crosses it.
-    assert.deepEqual(castles(fromFEN('4k3/8/8/8/1r6/8/8/R3K2R w KQ - 0 1')), ['kingside', 'queenside']);
-});
-
-test('no castling when blocked or without the right', () => {
-    assert.deepEqual(castles(fromFEN('4k3/8/8/8/8/8/8/RN2K1NR w KQ - 0 1')), []);
-    // A rook on h1 without the castling right (one that arrived there later) cannot castle.
-    assert.deepEqual(castles(fromFEN('4k3/8/8/8/8/8/8/R3K2R w Q - 0 1')), ['queenside']);
-});
-
-test('perft depth 1 with castling ("Kiwipete" position)', () => {
+// Standard test positions, one move deep, with the counts adjusted for this game's
+// rules: no castling, no double steps, and pawns promote only to a rook.
+test('perft depth 1 on the "Kiwipete" position', () => {
+    // Standard count is 48, including 2 castles and 2 double steps (a2-a4, g2-g4).
     const state = fromFEN('r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1', STANDARD);
-    assert.equal(perft(state, 1), 48);
+    assert.equal(perft(state, 1), 44);
 });
 
 const findMove = (state, from, to) => getLegalMoves(state).find(m =>
@@ -129,25 +94,18 @@ test('a pawn reaching the last rank promotes to a rook', () => {
     assert.deepEqual(promotions.map(m => m.promotion), ['rook']);
 
     const next = applyMove(state, promotions[0]);
-    assert.deepEqual(next.board[0][1], { type: 'rook', color: 'white', hasMoved: true });
+    assert.deepEqual(next.board[0][1], { type: 'rook', color: 'white' });
 });
 
-// Standard test positions, one move deep. Deeper known counts include
-// en passant, which this game doesn't have.
-test('perft depth 1 on positions with castling and promotion', () => {
+test('perft depth 1 on positions with promotion', () => {
+    // Standard count is 6, including d2-d4, which blocks the check.
     const position4 = fromFEN('r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1', STANDARD);
-    assert.equal(perft(position4, 1), 6);
+    assert.equal(perft(position4, 1), 5);
 
-    // Standard count is 44, including 4 promotions for d7xc8. Rook-only promotion leaves 1 of them.
+    // Standard count is 44: 4 promotions for d7xc8 (rook-only leaves 1), 1 castle and
+    // 4 double steps (a, b, g and h pawns).
     const position5 = fromFEN('rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8', STANDARD);
-    assert.equal(perft(position5, 1), 41);
-});
-
-test('there is no en passant', () => {
-    // White pawn on e5, black plays d7-d5: capturing on d6 is not allowed.
-    let state = fromFEN('4k3/3p4/8/4P3/8/8/8/4K3 b - - 0 1');
-    state = applyMove(state, findMove(state, [1, 3], [3, 3]));
-    assert.equal(findMove(state, [3, 4], [2, 3]), undefined);
+    assert.equal(perft(position5, 1), 36);
 });
 
 const NECRO = { whiteRuler: 'necromancer' };
@@ -195,7 +153,7 @@ test('a Necromancer raises an enemy piece in their own color', () => {
     state = applyMove(state, findMove(state, [3, 3], [2, 4]));  // bishop steps off
     state = applyMove(state, findMove(state, [0, 3], [0, 2]));
     state = applyMove(state, resurrect(state));
-    assert.deepEqual(state.board[3][3], { type: 'knight', color: 'white', hasMoved: true });
+    assert.deepEqual(state.board[3][3], { type: 'knight', color: 'white' });
     assert.equal(state.graves.white, null);
     assert.equal(state.turn, 'black');
 });
@@ -230,19 +188,6 @@ test('a recapture leaves the enemy piece tied to the grave', () => {
     assert.ok(resurrect(state));
 });
 
-test('a raised pawn has no double step', () => {
-    // A black pawn dies on d4 and rises as a white pawn that has already moved.
-    let state = fromFEN('4k3/8/8/8/3p4/2B5/8/4K3 w - - 0 1', NECRO);
-    state = applyMove(state, findMove(state, [5, 2], [4, 3]));  // Bxd4
-    state = applyMove(state, findMove(state, [0, 4], [0, 3]));
-    state = applyMove(state, findMove(state, [4, 3], [3, 4]));  // bishop steps off to e5
-    state = applyMove(state, findMove(state, [0, 3], [0, 2]));
-    state = applyMove(state, resurrect(state));
-    state = applyMove(state, findMove(state, [0, 2], [0, 1]));
-    assert.ok(findMove(state, [4, 3], [3, 3]), 'd4-d5');
-    assert.equal(findMove(state, [4, 3], [2, 3]), undefined, 'no d4-d6');
-});
-
 test('two Necromancers each have their own grave', () => {
     let state = fromFEN('4k3/8/4p3/3n4/8/1B6/8/4K3 w - - 0 1', { whiteRuler: 'necromancer', blackRuler: 'necromancer' });
     state = applyMove(state, findMove(state, [5, 1], [3, 3]));  // Bxd5
@@ -254,13 +199,13 @@ test('two Necromancers each have their own grave', () => {
     state = applyMove(state, findMove(state, [3, 3], [4, 3]));  // the pawn leaves, opening both
     state = applyMove(state, findMove(state, [7, 3], [7, 2]));  // white doesn't raise
     state = applyMove(state, resurrect(state));
-    assert.deepEqual(state.board[3][3], { type: 'bishop', color: 'black', hasMoved: true });
+    assert.deepEqual(state.board[3][3], { type: 'bishop', color: 'black' });
 });
 
 test('under standard rules, a resurrection can block check', () => {
     // White's Necromancer on e1 is checked along the first rank; the grave is on c1.
     const state = fromFEN('4k3/8/8/8/8/8/8/r3K3 w - - 0 1', { ...STANDARD, ...NECRO });
-    state.graves.white = { r: 7, c: 2, piece: { type: 'knight', color: 'black', hasMoved: true } };
+    state.graves.white = { r: 7, c: 2, piece: { type: 'knight', color: 'black' } };
     assert.ok(resurrect(state));
 });
 
@@ -271,7 +216,7 @@ test('material counts piece values on the board', () => {
 
     // A raised enemy piece counts for the Necromancer.
     const state = fromFEN('4k3/8/8/3N4/8/8/8/4K3 w - - 0 1');
-    state.board[3][3] = { type: 'knight', color: 'black', hasMoved: true };
+    state.board[3][3] = { type: 'knight', color: 'black' };
     assert.equal(materialOf(state, 'black'), 3);
     assert.equal(materialOf(state, 'white'), 0);
 });
@@ -291,7 +236,7 @@ test('downgrading earns points and upgrading spends them', () => {
     let state = fromFEN('4k3/8/8/8/3R4/8/3P4/4K3 w - - 0 1', ALCHEMIST);
     state = applyMove(state, findConvert(state, [4, 3], 'knight'));   // rook -> knight: +2
     assert.equal(state.budget.white, 2);
-    assert.deepEqual(state.board[4][3], { type: 'knight', color: 'white', hasMoved: true });
+    assert.deepEqual(state.board[4][3], { type: 'knight', color: 'white' });
 
     state = applyMove(state, findMove(state, [0, 4], [0, 3]));
     assert.ok(findConvert(state, [6, 3], 'bishop'), 'pawn -> bishop costs exactly 2');
@@ -328,20 +273,6 @@ test('new pawns only in your own half, including the back rank', () => {
     assert.ok(!convertsAt(black, 6, 1).includes('pawn'), "black's rank 2 is in white's half");
 });
 
-test('a converted pawn has no double step', () => {
-    let state = fromFEN('4k3/8/8/8/8/8/3N4/4K3 w - - 0 1', ALCHEMIST);
-    state = applyMove(state, findConvert(state, [6, 3], 'pawn'));
-    state = applyMove(state, findMove(state, [0, 4], [0, 3]));
-    assert.ok(findMove(state, [6, 3], [5, 3]), 'd2-d3');
-    assert.equal(findMove(state, [6, 3], [4, 3]), undefined, 'no d2-d4');
-});
-
-test('converting a rook on its corner ends that castling right', () => {
-    const state = fromFEN('4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1', ALCHEMIST);
-    const next = applyMove(state, findConvert(state, [7, 7], 'knight'));
-    assert.deepEqual(next.castling.white, { kingside: false, queenside: true });
-});
-
 test('only an Alchemist can convert', () => {
     for (const ruler of ['king', 'necromancer']) {
         const state = fromFEN('4k3/8/8/8/3R4/8/8/4K3 w - - 0 1', { whiteRuler: ruler });
@@ -371,37 +302,22 @@ test('the same position three times is a draw', () => {
 test('positions that look alike but differ in the grave or budget are not repeats', () => {
     const a = fromFEN('4k3/8/8/8/8/8/8/4K3 w - - 0 1');
     const b = fromFEN('4k3/8/8/8/8/8/8/4K3 w - - 0 1');
-    b.graves.white = { r: 3, c: 3, piece: { type: 'queen', color: 'black', hasMoved: true } };
+    b.graves.white = { r: 3, c: 3, piece: { type: 'queen', color: 'black' } };
     assert.notEqual(positionKey(a), positionKey(b));
 
     const c = fromFEN('4k3/8/8/8/8/8/8/4K3 w - - 0 1', { alchemistBudget: 3 });
     assert.notEqual(positionKey(a), positionKey(c));
 });
 
-test('a pawn that can still double step makes a different position', () => {
-    const a = fromFEN('4k3/8/8/8/8/8/3P4/4K3 w - - 0 1');
-    const b = fromFEN('4k3/8/8/8/8/8/3P4/4K3 w - - 0 1');
-    b.board[6][3] = { ...b.board[6][3], hasMoved: true };
-    assert.notEqual(positionKey(a), positionKey(b));
-});
-
-test('a custom start: pieces unmoved, castling only from the usual squares', () => {
-    const state = createCustomState([
+test('a custom start places the pieces and the side to move', () => {
+    const pieces = [
         { type: 'king', color: 'white', r: 7, c: 4 },
-        { type: 'rook', color: 'white', r: 7, c: 7 },
-        { type: 'rook', color: 'white', r: 6, c: 0 },
         { type: 'pawn', color: 'white', r: 7, c: 3 },
         { type: 'king', color: 'black', r: 1, c: 4 },
         { type: 'rook', color: 'black', r: 0, c: 0 },
-    ]);
-    assert.deepEqual(state.castling, {
-        white: { kingside: true, queenside: false },
-        black: { kingside: false, queenside: false },
-    });
-    assert.equal(state.turn, 'white');
-    for (const { r, c } of piecesOf(state)) assert.equal(state.board[r][c].hasMoved, false);
-    // A pawn on the back row is unmoved too, so it may double step.
-    const pawnMoves = getLegalMoves(state).filter(m => m.type === 'move' && m.from.r === 7 && m.from.c === 3);
-    assert.deepEqual(pawnMoves.map(m => m.to.r).sort(), [5, 6]);
-    assert.ok(getLegalMoves(state).some(m => m.castle === 'kingside'));
+    ];
+    const state = createCustomState(pieces, {}, { turn: 'black' });
+    assert.equal(state.turn, 'black');
+    assert.deepEqual(piecesOf(state).sort((a, b) => a.r - b.r || a.c - b.c),
+        [...pieces].sort((a, b) => a.r - b.r || a.c - b.c));
 });
