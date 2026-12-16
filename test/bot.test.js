@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialState, fromFEN, getLegalMoves, applyMove, getStatus } from '../src/engine.js';
-import { randomMove, greedyMove, searchMove } from '../src/bot.js';
+import { randomMove, greedyMove, searchMove, scoreMoves, BOT_LEVELS } from '../src/bot.js';
 
 test('the bot picks one of the legal moves', () => {
     const state = createInitialState();
@@ -105,5 +105,34 @@ test("the bot counts an Alchemist's points, so a downgrade doesn't fool it", () 
     for (let i = 0; i < 5; i++) {
         const move = searchMove(state, FAST);
         assert.deepEqual([move.from.r, move.from.c], [2, 3], `the queen should move, not ${JSON.stringify(move)}`);
+    }
+});
+
+// A fixed sequence of "random" numbers, repeated.
+const cycle = values => { let i = 0; return () => values[i++ % values.length]; };
+
+test('easier levels pick among moves close to the best, never worse than the margin', () => {
+    const state = applyMove(createInitialState(), getLegalMoves(createInitialState())[0]);
+    const scores = new Map(scoreMoves(state, 2).map(({ move, score }) => [JSON.stringify(move), score]));
+    const best = Math.max(...scores.values());
+    for (const level of ['easy', 'medium']) {
+        const { margin } = BOT_LEVELS[level].mistakes;
+        const chosen = new Set();
+        for (let i = 0; i < 20; i++) {
+            const move = searchMove(state, { maxDepth: 2, timeLimitMs: 10_000, ...BOT_LEVELS[level], random: cycle([i / 20, 0.37, 0.71]) });
+            const score = scores.get(JSON.stringify(move));
+            assert.ok(score >= best - margin, `${level} played a move ${best - score} worse than the best`);
+            chosen.add(JSON.stringify(move));
+        }
+        assert.ok(chosen.size > 1, `${level} should vary its moves`);
+    }
+});
+
+test('easier levels still take a free queen and their mistakes stay small', () => {
+    // Black's queen on d5 hangs to the knight on c3; everything else is quiet.
+    const state = fromFEN('4k3/pppp1ppp/8/3q4/8/2N5/PPPP1PPP/4K3 w - - 0 1');
+    for (let i = 0; i < 20; i++) {
+        const move = searchMove(state, { maxDepth: 2, timeLimitMs: 10_000, ...BOT_LEVELS.easy, random: cycle([i / 20]) });
+        assert.deepEqual([move.from, move.to], [{ r: 5, c: 2 }, { r: 3, c: 3 }]);
     }
 });

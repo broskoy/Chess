@@ -162,10 +162,40 @@ function shuffle(items, random) {
     return items;
 }
 
+// Difficulty levels. Hard plays its best move. Easier levels make mistakes that look
+// human rather than stupid: they pick among the moves close to the best one (better
+// moves more likely), and never one their search sees as more than `margin` worse
+// (hundredths of a pawn). So they miss good moves and drift into worse positions,
+// but don't hang a piece outright. `temperature` sets how often they deviate.
+export const BOT_LEVELS = {
+    easy: { mistakes: { margin: 200, temperature: 60 } },
+    medium: { mistakes: { margin: 100, temperature: 30 } },
+    hard: {},
+};
+
+// Picks among the scored moves within the margin of the best, weighted toward the
+// best. A won or lost position always gets the best move, so the bot doesn't miss
+// a win or walk into a loss.
+function pickWithMistakes(scored, { margin, temperature }, random) {
+    const best = Math.max(...scored.map(s => s.score));
+    if (Math.abs(best) >= WIN - 100) return scored.find(s => s.score === best).move;
+    const candidates = scored.filter(s => s.score >= best - margin);
+    const weights = candidates.map(s => Math.exp((s.score - best) / temperature));
+    let roll = random() * weights.reduce((sum, w) => sum + w, 0);
+    for (let i = 0; i < candidates.length; i++) {
+        roll -= weights[i];
+        if (roll < 0) return candidates[i].move;
+    }
+    return candidates[0].move;
+}
+
 // Searches as deep as it can within `timeLimitMs` and returns the best move.
-// Moves that score the same are picked at random, so games vary. If a `stats`
-// object is passed, it receives the depth reached and the number of positions searched.
-export function searchMove(state, { timeLimitMs = 800, maxDepth = 12, random = Math.random, stats = {} } = {}) {
+// Moves that score the same are picked at random, so games vary. With `mistakes`
+// (see BOT_LEVELS) it may pick a slightly worse move instead. If a `stats` object
+// is passed, it receives the depth reached and the number of positions searched.
+export function searchMove(state, {
+    timeLimitMs = 800, maxDepth = 12, mistakes = null, random = Math.random, stats = {},
+} = {}) {
     let moves = orderMoves(state, shuffle(getLegalMoves(state), random));
     if (moves.length === 0) return null;
     const ruler = moves.find(move => capturesRuler(state, move));
@@ -173,12 +203,19 @@ export function searchMove(state, { timeLimitMs = 800, maxDepth = 12, random = M
 
     const context = { nodes: 0, deadline: Date.now() + timeLimitMs };
     let best = moves[0];
+    let scored = null;   // with mistakes: the moves that might be played, and their scores
     for (let depth = 1; depth <= maxDepth; depth++) {
         let alpha = -Infinity;
         let bestThisDepth = null;
+        const scoredThisDepth = [];
         try {
             for (const move of moves) {
-                const score = -negamax(applyMove(state, move), depth - 1, -Infinity, -alpha, 1, context);
+                // With mistakes, every move within the margin of the best so far needs
+                // its exact score, so the window is widened by the margin. Moves below
+                // it only get a bound, which is enough to leave them out.
+                const floor = mistakes && alpha > -Infinity ? alpha - mistakes.margin - 1 : alpha;
+                const score = -negamax(applyMove(state, move), depth - 1, -Infinity, -floor, 1, context);
+                if (mistakes) scoredThisDepth.push({ move, score });
                 if (score > alpha) {
                     alpha = score;
                     bestThisDepth = move;
@@ -189,13 +226,14 @@ export function searchMove(state, { timeLimitMs = 800, maxDepth = 12, random = M
             throw error;
         }
         best = bestThisDepth;
+        scored = scoredThisDepth;
         stats.depth = depth;
         // Search the best move first next time; stop early once the result is decided.
         moves = [best, ...moves.filter(move => move !== best)];
         if (Math.abs(alpha) >= WIN - 100) break;
     }
     stats.nodes = context.nodes;
-    return best;
+    return mistakes && scored ? pickWithMistakes(scored, mistakes, random) : best;
 }
 
 // For debugging: every legal move with its score at a fixed depth, best first.
