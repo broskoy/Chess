@@ -25,7 +25,7 @@ class ChessUI {
         this.settings = settings;
         this.bottomColor = WHITE;   // which side is drawn at the bottom of the screen
         this.bots = { white: false, black: true };   // which sides the bot plays (none, one or both)
-        this.botOptions = {};       // how the bot searches, e.g. { maxDepth: 2 } for a weaker bot
+        this.botOptions = { white: {}, black: {} };   // how the bot searches for each side (see startGame)
         this.botTimer = null;
         this.botRequest = 0;        // numbers each question to the bot, so stale answers are ignored
         this.onGameEnd = null;      // called with the status when a move ends the game
@@ -57,13 +57,14 @@ class ChessUI {
     // and the bot black. The side you play is drawn at the bottom (white if you play
     // both or neither). `start` is a starting position other than the usual one (a
     // campaign fight). A game copied earlier can be continued with `game`, the result
-    // of gameFromText; its settings and start come with it. botOptions makes the bot
-    // weaker, e.g. { maxDepth: 2 }; by default it plays at full strength.
+    // of gameFromText; its settings and start come with it. botOptions can make the
+    // bot weaker for each side, e.g. { black: { maxDepth: 2 } }; by default it plays
+    // at full strength.
     startGame(settings, { bots = { white: false, black: true }, start = null, game = null, botOptions = {} } = {}) {
         this.settings = game ? game.settings : settings;
         this.start = game ? game.states[0] : start;
         this.bots = { ...bots };
-        this.botOptions = botOptions;
+        this.botOptions = { white: botOptions.white ?? {}, black: botOptions.black ?? {} };
         this.bottomColor = bots.white && !bots.black ? BLACK : WHITE;
         if (game) this.loadPositions([...game.states], [...game.moves]);
         else this.newGame();
@@ -78,7 +79,7 @@ class ChessUI {
         this.stopBot();
         if (this.status.result !== 'playing' || !this.isBot(this.state.turn)) return;
         this.botAskedAt = performance.now();
-        this.botWorker.postMessage({ id: this.botRequest, state: this.state, options: this.botOptions });
+        this.botWorker.postMessage({ id: this.botRequest, state: this.state, options: this.botOptions[this.state.turn] });
     }
 
     // Plays the bot's answer, after the minimum delay, unless the game has moved on
@@ -499,8 +500,8 @@ setupSandbox({
     element: sandboxScreen,
     load: () => loadStored(SANDBOX_KEY, {}),
     save: choice => saveStored(SANDBOX_KEY, choice),
-    onStart({ settings, bots, game }) {
-        ui.startGame(settings, { bots, game });
+    onStart({ settings, bots, botOptions, game }) {
+        ui.startGame(settings, { bots, botOptions, game });
         inCampaignFight = false;
         showScreen(gameScreen);
     },
@@ -561,7 +562,7 @@ const run = setupRunScreen({
     clear: () => saveStored(RUN_KEY, null),
     confirm,
     onFight({ settings, start, bot }) {
-        ui.startGame(settings, { start, botOptions: bot });
+        ui.startGame(settings, { start, botOptions: { black: bot } });
         inCampaignFight = true;
         showScreen(gameScreen);
     },

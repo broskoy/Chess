@@ -1,27 +1,37 @@
-// Sandbox setup: choose each side's ruler and who plays it (you or the bot), the
+// Sandbox setup: choose each side's ruler and who plays it (you, or the bot at one
+// of its levels), the
 // Alchemist's starting budget, and optionally a copied game to continue from.
 // The choices are remembered for next time.
 
 import { DEFAULT_SETTINGS, WHITE, BLACK } from './engine.js';
 import { RULER_INFO } from './rulers.js';
 import { gameFromText } from './notation.js';
+import { BOT_LEVELS } from './bot.js';
 
 const MAX_BUDGET = 30;
 
 export const DEFAULT_SANDBOX = {
     rulers: { white: 'king', black: 'king' },
-    bots: { white: false, black: true },
+    players: { white: 'you', black: 'hard' },   // 'you' or a bot level
     budget: DEFAULT_SETTINGS.alchemistBudget,
 };
 
-// Builds the controls inside `element` and calls onStart({ settings, bots, game })
+const PLAYERS = [['You', 'you'], ['Easy', 'easy'], ['Medium', 'medium'], ['Hard', 'hard']];
+
+// Builds the controls inside `element` and calls onStart({ settings, bots, botOptions, game })
 // when Start is pressed. `game` is the pasted game (from gameFromText) or null.
 // load() and save() read and keep the choices between visits.
 export function setupSandbox({ element, onStart, load, save }) {
     const choice = structuredClone({ ...DEFAULT_SANDBOX, ...load() });
-    // Stored choices may name a ruler that no longer exists.
+    // Stored choices may be from an older version: a ruler that no longer exists, or
+    // a plain bot on/off from before there were levels.
+    if (choice.bots && !load().players) {
+        choice.players = { white: choice.bots.white ? 'hard' : 'you', black: choice.bots.black ? 'hard' : 'you' };
+    }
+    delete choice.bots;
     for (const color of [WHITE, BLACK]) {
         if (!(choice.rulers[color] in RULER_INFO)) choice.rulers[color] = DEFAULT_SANDBOX.rulers[color];
+        if (!PLAYERS.some(([, value]) => value === choice.players[color])) choice.players[color] = DEFAULT_SANDBOX.players[color];
     }
     let pasted = null;   // a valid pasted game, which decides the rulers and budget
 
@@ -55,12 +65,12 @@ export function setupSandbox({ element, onStart, load, save }) {
             rulerButtons[color].push(button);
         }
         const players = column.querySelector('.segmented');
-        for (const [label, isBot] of [['You', false], ['Bot', true]]) {
+        for (const [label, player] of PLAYERS) {
             const button = document.createElement('button');
             button.setAttribute('role', 'radio');
             button.textContent = label;
-            button.dataset.bot = isBot;
-            button.onclick = () => { choice.bots[color] = isBot; changed(); };
+            button.dataset.player = player;
+            button.onclick = () => { choice.players[color] = player; changed(); };
             players.appendChild(button);
             playerButtons[color].push(button);
         }
@@ -100,7 +110,12 @@ export function setupSandbox({ element, onStart, load, save }) {
     element.querySelector('.sandbox-start').onclick = () => {
         onStart({
             settings: { ...DEFAULT_SETTINGS, whiteRuler: choice.rulers.white, blackRuler: choice.rulers.black, alchemistBudget: choice.budget },
-            bots: { ...choice.bots },
+            bots: { white: choice.players.white !== 'you', black: choice.players.black !== 'you' },
+            // The bot searches for its usual time; easier levels add mistakes.
+            botOptions: {
+                white: BOT_LEVELS[choice.players.white] ?? {},
+                black: BOT_LEVELS[choice.players.black] ?? {},
+            },
             game: pasted,
         });
     };
@@ -121,7 +136,7 @@ export function setupSandbox({ element, onStart, load, save }) {
                 button.disabled = pasted !== null;
             }
             for (const button of playerButtons[color]) {
-                const on = String(choice.bots[color]) === button.dataset.bot;
+                const on = choice.players[color] === button.dataset.player;
                 button.classList.toggle('current', on);
                 button.setAttribute('aria-checked', String(on));
             }
