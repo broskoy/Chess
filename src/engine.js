@@ -104,6 +104,39 @@ export function fromFEN(fen, settings = {}) {
     return state;
 }
 
+// A game starting from any position, such as a campaign fight: your formation
+// against an encounter's army. `pieces` is a list of { type, color, r, c }. Every
+// piece starts unmoved (so pawns may double step from wherever they stand), and a
+// side may castle if its ruler and a rook stand on their usual starting squares.
+export function createCustomState(pieces, settings = {}) {
+    const state = createInitialState(settings);
+    state.board = Array.from({ length: 8 }, () => Array(8).fill(null));
+    for (const { type, color, r, c } of pieces) state.board[r][c] = makePiece(type, color);
+    for (const color of [WHITE, BLACK]) {
+        const row = homeRow(color);
+        const king = state.board[row][4];
+        const hasKing = king !== null && king.type === 'king' && king.color === color;
+        const hasRook = c => {
+            const rook = state.board[row][c];
+            return rook !== null && rook.type === 'rook' && rook.color === color;
+        };
+        state.castling[color] = { kingside: hasKing && hasRook(7), queenside: hasKing && hasRook(0) };
+    }
+    return state;
+}
+
+// The pieces of a position as a list of { type, color, r, c }.
+export function piecesOf(state) {
+    const pieces = [];
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            const piece = state.board[r][c];
+            if (piece) pieces.push({ type: piece.type, color: piece.color, r, c });
+        }
+    }
+    return pieces;
+}
+
 export function inBounds(r, c) {
     return r >= 0 && c >= 0 && r < 8 && c < 8;
 }

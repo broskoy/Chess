@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createInitialState, fromFEN, getLegalMoves, applyMove, getStatus } from '../src/engine.js';
-import { moveToText, gameToText, gameFromText } from '../src/notation.js';
+import {
+    createInitialState, createCustomState, piecesOf, fromFEN, getLegalMoves, applyMove, getStatus, DEFAULT_SETTINGS,
+} from '../src/engine.js';
+import {
+    moveToText, gameToText, gameFromText, parseSquare, parsePlacedPiece, placementText, piecesFromPlacement,
+} from '../src/notation.js';
 import { randomMove } from '../src/bot.js';
 
 const find = (state, text) => getLegalMoves(state).find(m => moveToText(state, m) === text);
@@ -56,4 +60,43 @@ test('a written game reads back to the same moves and positions', () => {
 
 test('an illegal move is reported with its number', () => {
     assert.throws(() => gameFromText('1. e2e4 e7e5 2. e4e5'), /Move 3 \(e4e5\)/);
+});
+
+test('squares and placed pieces are read from text', () => {
+    assert.deepEqual(parseSquare('a8'), { r: 0, c: 0 });
+    assert.deepEqual(parseSquare('e4'), { r: 4, c: 4 });
+    assert.deepEqual(parsePlacedPiece('Nf3', 'white'), { type: 'knight', color: 'white', r: 5, c: 5 });
+    assert.throws(() => parseSquare('i9'));
+    assert.throws(() => parsePlacedPiece('Xe4', 'white'));
+});
+
+test('a placement round-trips through text', () => {
+    const pieces = piecesOf(createInitialState());
+    assert.equal(placementText(pieces), 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
+    assert.deepEqual(piecesFromPlacement(placementText(pieces)), pieces);
+    assert.throws(() => piecesFromPlacement('8/8/8'));
+});
+
+test('a game from the usual start has no Position header', () => {
+    const text = gameToText(DEFAULT_SETTINGS, [], { start: createInitialState() });
+    assert.ok(!text.includes('Position'));
+});
+
+test('a game from a custom start writes it down and replays from it', () => {
+    const pieces = ['Ke1', 'Pd2', 'Ng1'].map(p => parsePlacedPiece(p, 'white'))
+        .concat(['Ke8', 'Pe7'].map(p => parsePlacedPiece(p, 'black')));
+    const start = createCustomState(pieces, DEFAULT_SETTINGS);
+    let state = start;
+    const moves = [];
+    for (const text of ['d2d4', 'e7e5', 'd4e5']) {
+        const move = find(state, text);
+        assert.ok(move, text);
+        moves.push(move);
+        state = applyMove(state, move);
+    }
+    const written = gameToText(DEFAULT_SETTINGS, moves, { start });
+    assert.ok(written.includes('[Position "4k3/4p3/8/8/8/8/3P4/4K1N1"]'));
+    const game = gameFromText(written);
+    assert.deepEqual(piecesOf(game.states[0]), piecesOf(start));
+    assert.deepEqual(piecesOf(game.states.at(-1)), piecesOf(state));
 });

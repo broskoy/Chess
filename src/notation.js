@@ -4,15 +4,70 @@
 //   e2e4, e1g1 (castling), e7e8r (promotion)   a move from one square to another
 //   N@d5                                       raise a knight from the grave on d5
 //   d4=B                                       the Alchemist turns the piece on d4 into a bishop
+// A game that didn't start from the usual position (a campaign fight) also has a
+// Position header: the board in FEN's placement format, with every piece unmoved.
 // No DOM access, so games can also be replayed in Node.
 
-import { createInitialState, getLegalMoves, applyMove, DEFAULT_SETTINGS } from './engine.js';
+import {
+    createInitialState, createCustomState, piecesOf, getLegalMoves, applyMove, DEFAULT_SETTINGS, WHITE, BLACK,
+} from './engine.js';
 
 const LETTERS = { pawn: 'P', knight: 'N', bishop: 'B', rook: 'R', queen: 'Q', king: 'K' };
 const TYPES = Object.fromEntries(Object.entries(LETTERS).map(([type, letter]) => [letter, type]));
 
 export function squareName({ r, c }) {
     return 'abcdefgh'[c] + (8 - r);
+}
+
+// 'e4' → { r: 4, c: 4 }
+export function parseSquare(name) {
+    const match = /^([a-h])([1-8])$/.exec(name);
+    if (!match) throw new Error(`Not a square: ${name}`);
+    return { r: 8 - Number(match[2]), c: match[1].charCodeAt(0) - 97 };
+}
+
+// A piece on a square, as used for armies: 'Ne4' is a knight on e4, 'Pd2' a pawn
+// on d2, 'Ke1' the ruler on e1. The color is given separately.
+export function parsePlacedPiece(text, color) {
+    const type = TYPES[text[0]];
+    if (!type) throw new Error(`Not a piece: ${text}`);
+    return { type, color, ...parseSquare(text.slice(1)) };
+}
+
+// The board as FEN's placement field (white in capitals), e.g. '4k3/8/8/8/8/8/8/4K3'.
+export function placementText(pieces) {
+    const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+    for (const { type, color, r, c } of pieces) {
+        board[r][c] = color === WHITE ? LETTERS[type] : LETTERS[type].toLowerCase();
+    }
+    return board.map(row => {
+        let text = '';
+        let empty = 0;
+        for (const cell of row) {
+            if (cell === null) { empty++; continue; }
+            if (empty) text += empty;
+            text += cell;
+            empty = 0;
+        }
+        return empty ? text + empty : text;
+    }).join('/');
+}
+
+export function piecesFromPlacement(placement) {
+    const rows = placement.split('/');
+    if (rows.length !== 8) throw new Error(`Not a board: ${placement}`);
+    const pieces = [];
+    rows.forEach((row, r) => {
+        let c = 0;
+        for (const ch of row) {
+            if (/\d/.test(ch)) { c += Number(ch); continue; }
+            const type = TYPES[ch.toUpperCase()];
+            if (!type || c > 7) throw new Error(`Not a board: ${placement}`);
+            pieces.push({ type, color: ch === ch.toUpperCase() ? WHITE : BLACK, r, c });
+            c++;
+        }
+    });
+    return pieces;
 }
 
 export function moveToText(state, move) {
@@ -30,12 +85,17 @@ const HEADERS = {
     kingCapture: 'KingCapture',
 };
 
-export function gameToText(settings, moves, { date = new Date() } = {}) {
+// `start` is the position the game began from, if it wasn't the usual one.
+export function gameToText(settings, moves, { date = new Date(), start = null } = {}) {
     const day = `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
     const lines = ['[Event "Chess with Rulers"]', `[Date "${day}"]`];
     for (const [key, header] of Object.entries(HEADERS)) lines.push(`[${header} "${settings[key]}"]`);
 
-    let state = createInitialState(settings);
+    const usual = placementText(piecesOf(createInitialState(settings)));
+    const placement = start ? placementText(piecesOf(start)) : usual;
+    if (placement !== usual) lines.push(`[Position "${placement}"]`);
+
+    let state = placement === usual ? createInitialState(settings) : createCustomState(piecesFromPlacement(placement), settings);
     const words = [];
     moves.forEach((move, i) => {
         if (i % 2 === 0) words.push(`${i / 2 + 1}.`);
@@ -49,7 +109,9 @@ export function gameToText(settings, moves, { date = new Date() } = {}) {
 // and every position (states[0] is the start, states[i + 1] follows moves[i]).
 export function gameFromText(text) {
     const settings = { ...DEFAULT_SETTINGS };
+    let placement = null;
     for (const [, header, value] of text.matchAll(/\[(\w+) "([^"]*)"\]/g)) {
+        if (header === 'Position') placement = value;
         const key = Object.keys(HEADERS).find(k => HEADERS[k] === header);
         if (key === undefined) continue;
         const type = typeof DEFAULT_SETTINGS[key];
@@ -58,7 +120,7 @@ export function gameFromText(text) {
 
     const movetext = text.replace(/\[[^\]]*\]/g, ' ');
     const words = movetext.split(/\s+/).filter(word => word && !/^\d+\.$/.test(word));
-    const states = [createInitialState(settings)];
+    const states = [placement ? createCustomState(piecesFromPlacement(placement), settings) : createInitialState(settings)];
     const moves = [];
     for (const word of words) {
         const state = states[states.length - 1];

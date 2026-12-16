@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     createInitialState, fromFEN, getLegalMoves, getStatus, applyMove, materialOf, positionKey, isThreefoldRepetition,
+    createCustomState, piecesOf,
 } from '../src/engine.js';
 
 // Standard chess rules, where moves into check are illegal.
@@ -382,4 +383,25 @@ test('a pawn that can still double step makes a different position', () => {
     const b = fromFEN('4k3/8/8/8/8/8/3P4/4K3 w - - 0 1');
     b.board[6][3] = { ...b.board[6][3], hasMoved: true };
     assert.notEqual(positionKey(a), positionKey(b));
+});
+
+test('a custom start: pieces unmoved, castling only from the usual squares', () => {
+    const state = createCustomState([
+        { type: 'king', color: 'white', r: 7, c: 4 },
+        { type: 'rook', color: 'white', r: 7, c: 7 },
+        { type: 'rook', color: 'white', r: 6, c: 0 },
+        { type: 'pawn', color: 'white', r: 7, c: 3 },
+        { type: 'king', color: 'black', r: 1, c: 4 },
+        { type: 'rook', color: 'black', r: 0, c: 0 },
+    ]);
+    assert.deepEqual(state.castling, {
+        white: { kingside: true, queenside: false },
+        black: { kingside: false, queenside: false },
+    });
+    assert.equal(state.turn, 'white');
+    for (const { r, c } of piecesOf(state)) assert.equal(state.board[r][c].hasMoved, false);
+    // A pawn on the back row is unmoved too, so it may double step.
+    const pawnMoves = getLegalMoves(state).filter(m => m.type === 'move' && m.from.r === 7 && m.from.c === 3);
+    assert.deepEqual(pawnMoves.map(m => m.to.r).sort(), [5, 6]);
+    assert.ok(getLegalMoves(state).some(m => m.castle === 'kingside'));
 });

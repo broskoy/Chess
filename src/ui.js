@@ -38,9 +38,10 @@ class ChessUI {
         this.newGame();
     }
 
+    // Starts again from the game's starting position (the usual one unless the game
+    // was started from another). Every position is kept, which makes undo simple.
     newGame() {
-        // Every position is kept, which makes undo and move history straightforward later.
-        this.loadPositions([createInitialState(this.settings)], []);
+        this.loadPositions([this.start ?? createInitialState(this.settings)], []);
     }
 
     // states[0] is the start, and moves[i] leads from states[i] to states[i + 1].
@@ -54,10 +55,12 @@ class ChessUI {
 
     // A new game. bots says which sides the bot plays: by default the player is white
     // and the bot black. The side you play is drawn at the bottom (white if you play
-    // both or neither). A game copied earlier can be continued with `game`, the
-    // result of gameFromText; its settings come with it.
-    startGame(settings, { bots = { white: false, black: true }, game = null } = {}) {
+    // both or neither). `start` is a starting position other than the usual one (a
+    // campaign fight). A game copied earlier can be continued with `game`, the result
+    // of gameFromText; its settings and start come with it.
+    startGame(settings, { bots = { white: false, black: true }, start = null, game = null } = {}) {
         this.settings = game ? game.settings : settings;
+        this.start = game ? game.states[0] : start;
         this.bots = { ...bots };
         this.bottomColor = bots.white && !bots.black ? BLACK : WHITE;
         if (game) this.loadPositions([...game.states], [...game.moves]);
@@ -566,7 +569,7 @@ showScreen(titleScreen);
 // clipboard isn't available, the text is shown in a box to copy from instead.
 const copyButton = document.getElementById('copy-game');
 copyButton.onclick = async () => {
-    const text = gameToText(ui.history[0].settings, ui.moves);
+    const text = gameToText(ui.history[0].settings, ui.moves, { start: ui.history[0] });
     try {
         await navigator.clipboard.writeText(text);
         copyButton.classList.add('copied');
