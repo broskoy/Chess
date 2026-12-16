@@ -404,10 +404,6 @@ body {
     grid-template-columns: repeat(4, var(--card-width));
     gap: 24px;
 }
-@media (max-width: 700px) and (orientation: portrait) {
-    #menu { --card-width: min(40vw, 170px); gap: 32px; }
-    #ruler-cards { grid-template-columns: repeat(2, var(--card-width)); gap: 16px; }
-}
 .ruler-card {
     width: var(--card-width);
     aspect-ratio: 5 / 7;
@@ -500,10 +496,10 @@ body {
     gap: 4px;
     padding: 6px 2px;
 }
-.guide-rulers .guide-tile { aspect-ratio: 5 / 7; }   /* like the ruler cards */
+.guide-rulers .guide-tile { aspect-ratio: 5 / 7; container-type: inline-size; }   /* like the ruler cards */
 .guide-pieces .guide-tile { aspect-ratio: 1; }
 .tile-art { font-size: 30px; line-height: 1; color: var(--accent, #eee); }
-.guide-rulers .tile-name { font-size: 12px; }
+.guide-rulers .tile-name { font-size: min(12px, 15cqw); }   /* "Necromancer" fits its tile */
 .guide-pieces .tile-name { display: none; }        /* the symbol says it; the name is in the tooltip */
 @media (hover: hover) {
     .guide-link:hover, .guide-tile:hover { background: #383838; }
@@ -519,21 +515,6 @@ body {
 #guide-page ul { padding-left: 22px; }
 #guide-page li { margin: 6px 0; }
 #guide-page strong { color: white; }
-
-/* Phones: the list on top and the page below, scrolling together. */
-@media (max-width: 700px) and (orientation: portrait) {
-    #guide {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 24px;
-        height: auto;
-        padding: 72px 0 24px;
-    }
-    #guide-nav, #guide-page { overflow-y: visible; }
-    #guide-nav h3 { margin-top: 16px; }
-    .guide-basics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .guide-rulers .guide-tile { aspect-ratio: auto; padding: 12px 2px; }
-    .guide-link { padding: 8px; font-size: 14px; text-align: center; }
-}
 
 /* Sandbox setup: a column per side (ruler cards, then You / Bot), the budget, an
    optional pasted game, and Start. */
@@ -620,11 +601,6 @@ body {
 .paste-note { margin: 6px 0 0; font-size: 14px; }
 .paste-note.error { color: #e07070; }
 .sandbox-start { align-self: stretch; }
-
-@media (max-width: 700px) and (orientation: portrait) {
-    .sandbox-sides { grid-template-columns: 1fr; gap: 20px; }
-    .sandbox-rulers .mini-card { aspect-ratio: auto; padding: 10px 2px; }
-}
 
 /* Campaign run: a panel (which fight, its name, what to do, the reward cards and the
    buttons) left of the board, which shows your formation and the enemy army. The board
@@ -761,7 +737,6 @@ body {
     .run-panel { gap: 14px; }
     .run-title { font-size: 26px; }
     #guide { padding: 16px 24px 16px 88px; }
-    .guide-rulers .tile-name { font-size: 10px; }
     #sandbox { width: min(560px, calc(100vw - 176px)); gap: 14px; padding: 16px 0; }
     #sandbox h2 { display: none; }
     .sandbox-rulers .mini-card { aspect-ratio: auto; padding: 10px 2px; }
