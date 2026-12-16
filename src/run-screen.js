@@ -11,7 +11,7 @@ import { SYMBOLS } from './pieces.js';
 import { squareName } from './notation.js';
 import {
     newRun, isValidRun, currentFight, fightCount, fightPieces, fightSetup, isFormationSquare,
-    movePiece, startFight, abandonFight, finishFight, chooseCard, placePiece,
+    movePiece, startFight, abandonFight, finishFight, chooseCard, placePiece, attackedSquares, isRulerSafe,
 } from './campaign.js';
 
 const capitalize = text => text[0].toUpperCase() + text.slice(1);
@@ -69,12 +69,15 @@ export function setupRunScreen({ element, load, save, clear, onFight, onExit, co
         const pieces = fightPieces(run).filter(piece => withEnemy || piece.color === WHITE);
         const enemyRuler = currentFight(run).enemy.ruler;
         const editing = run.stage === 'formation' || run.stage === 'place';
+        // The enemy moves first, so squares it attacks at the start are marked.
+        const attacked = withEnemy ? attackedSquares(run) : [];
         for (let r = 0; r < 8; r++) {
             for (let c = 0; c < 8; c++) {
                 const square = squareName({ r, c });
                 const tile = document.createElement('div');
                 tile.className = `tile ${(r + c) % 2 === 1 ? 'dark-tile' : 'light-tile'}`;
                 if (editing && isFormationSquare(square)) tile.classList.add('formation-square');
+                if (attacked.includes(square)) tile.classList.add('attacked-square');
                 const piece = pieces.find(p => p.r === r && p.c === c);
                 if (piece) {
                     tile.textContent = SYMBOLS[`${piece.color}-${piece.type}`];
@@ -122,8 +125,13 @@ export function setupRunScreen({ element, load, save, clear, onFight, onExit, co
             note.textContent = noteText;
         };
         if (run.stage === 'formation') {
+            const danger = !isRulerSafe(run)
+                ? 'Your ruler stands where the enemy can capture it on its first move. Move it to start.'
+                : attackedSquares(run).length > 0
+                    ? 'The enemy moves first: red squares are attacked.'
+                    : 'The enemy moves first.';
             set(`Fight ${run.fight + 1} of ${fightCount()}`, fight.name,
-                `Against a ${enemy.name}. Rearrange your army on your first two ranks: click a piece, then a square.`);
+                `Against a ${enemy.name}. Click a piece, then a square on your first two ranks, to rearrange your army. ${danger}`);
             title.style.setProperty('--accent', enemy.accent);
         } else if (run.stage === 'reward') {
             set(`Fight ${run.fight + 1} of ${fightCount()} won`, 'Choose a reward', 'Pick one piece to add to your army.');
@@ -145,6 +153,7 @@ export function setupRunScreen({ element, load, save, clear, onFight, onExit, co
         renderCards();
         const over = run.stage === 'won' || run.stage === 'lost';
         fightButton.hidden = run.stage !== 'formation';
+        fightButton.disabled = run.stage === 'formation' && !isRulerSafe(run);
         finishButton.hidden = !over;
         abandonButton.hidden = over;
     }

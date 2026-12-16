@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { getLegalMoves, getStatus, materialOf, piecesOf } from '../src/engine.js';
 import {
     newRun, isValidRun, fightSetup, fightPieces, movePiece, startFight, abandonFight, finishFight,
-    offerCards, chooseCard, placePiece, isFormationSquare, fightCount,
+    offerCards, chooseCard, placePiece, isFormationSquare, fightCount, attackedSquares, isRulerSafe,
 } from '../src/campaign.js';
 import { FIGHTS, CARD_WEIGHTS } from '../src/content/campaign.js';
 import { parsePlacedPiece } from '../src/notation.js';
@@ -18,6 +18,7 @@ test('every fight is a playable position with both rulers', () => {
         assert.equal(settings.whiteRuler, 'alchemist');
         assert.equal(settings.blackRuler, fight.enemy.ruler);
         assert.equal(getStatus(start).result, 'playing', fight.name);
+        assert.equal(start.turn, 'black', 'the enemy moves first');
         assert.ok(getLegalMoves(start).length > 0);
         // Pieces on distinct squares, enemies on their own two ranks.
         assert.equal(piecesOf(start).length, fightPieces(run).length, `${fight.name}: overlapping pieces`);
@@ -92,4 +93,23 @@ test('losing ends the run, a draw replays the fight, and the last win ends it', 
     assert.equal(abandonFight(run).stage, 'formation');
     const last = startFight({ ...newRun('king'), fight: fightCount() - 1 });
     assert.equal(finishFight(last, 'won').stage, 'won');
+});
+
+test('squares the enemy attacks at the start are reported, and the ruler may not stand on one', () => {
+    // In the first fight nothing reaches your ranks.
+    assert.deepEqual(attackedSquares(newRun('king')), []);
+
+    // In the last fight the rival's rook on a8 looks down the empty a-file.
+    let run = { ...newRun('king'), fight: 3 };
+    assert.ok(attackedSquares(run).includes('a1'));
+    assert.ok(attackedSquares(run).includes('a2'));
+    run = movePiece(run, 'e1', 'a1');
+    assert.ok(!isRulerSafe(run));
+    assert.equal(startFight(run).stage, 'formation', "the fight doesn't start");
+
+    // A pawn on a2 blocks the file.
+    run = movePiece(run, 'c2', 'a2');
+    assert.ok(!attackedSquares(run).includes('a1'));
+    assert.ok(isRulerSafe(run));
+    assert.equal(startFight(run).stage, 'fight');
 });

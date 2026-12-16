@@ -8,14 +8,20 @@ export const STARTING_ARMY = ['Ke1', 'Bf1', 'Ng1', 'Pc2', 'Pd2', 'Pe2', 'Pf2'];
 
 // The fights of a run, in order. Each enemy army grows a little faster than yours
 // (you gain one piece per win), and the last one is a rival with an ability.
+// The enemy moves first, so armies shouldn't attack much of your first two ranks
+// at the start: you should always be able to find a safe formation.
+// `bot` sets how well the enemy plays: maxDepth is how many moves ahead it looks
+// (it always follows captures to the end); without it, it searches for its full time.
 export const FIGHTS = [
     {
         name: 'Scouts',
         enemy: { ruler: 'king', army: ['Ke8', 'Nb8', 'Pd7', 'Pe7', 'Pf7'] },               // 6
+        bot: { maxDepth: 1 },
     },
     {
         name: 'Patrol',
         enemy: { ruler: 'king', army: ['Ke8', 'Bc8', 'Ng8', 'Pc7', 'Pd7', 'Pe7', 'Pf7', 'Pg7'] },   // 11
+        bot: { maxDepth: 2 },
     },
     {
         name: 'Garrison',
@@ -23,6 +29,7 @@ export const FIGHTS = [
             ruler: 'king',
             army: ['Ke8', 'Ra8', 'Bc8', 'Bf8', 'Ng8', 'Pa7', 'Pb7', 'Pc7', 'Pd7', 'Pe7', 'Pf7', 'Pg7'],   // 21
         },
+        bot: { maxDepth: 3 },
     },
     {
         name: 'Rival Necromancer',
@@ -30,6 +37,7 @@ export const FIGHTS = [
             ruler: 'necromancer',
             army: ['Ke8', 'Ra8', 'Nb8', 'Bc8', 'Bf8', 'Ng8', 'Rh8', 'Pb7', 'Pc7', 'Pd7', 'Pe7', 'Pf7', 'Pg7'],   // 28
         },
+        bot: {},
     },
 ];
 

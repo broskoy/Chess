@@ -662,6 +662,9 @@ body {
    room for the cards. */
 #run[data-stage="reward"] { --tile: clamp(24px, calc((100vh - 580px) / 8), 40px); }
 .formation-square { background-image: linear-gradient(rgba(70, 130, 220, 0.22), rgba(70, 130, 220, 0.22)); }
+/* Squares the enemy attacks at the start (it moves first) */
+.formation-square.attacked-square { background-image: linear-gradient(rgba(220, 60, 50, 0.4), rgba(220, 60, 50, 0.4)); }
+.run-fight:disabled { opacity: 0.45; cursor: default; }
 .run-actions { display: flex; gap: 12px; width: calc(var(--tile) * 8 + 10px); }
 .run-actions .title-button { flex: 1; }
 .run-actions .title-button[hidden] { display: none; }

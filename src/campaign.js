@@ -11,7 +11,7 @@
 // After placing, the run goes on to the next fight's formation. Winning the last
 // fight ends the run as a victory; losing any fight ends it.
 
-import { createCustomState, DEFAULT_SETTINGS, WHITE, BLACK } from './engine.js';
+import { createCustomState, isSquareAttacked, DEFAULT_SETTINGS, WHITE, BLACK } from './engine.js';
 import { parsePlacedPiece, parseSquare, squareName } from './notation.js';
 import { STARTING_ARMY, FIGHTS, CARD_WEIGHTS, CARDS_OFFERED } from './content/campaign.js';
 
@@ -60,10 +60,33 @@ export function fightPieces(run) {
     return [...mine, ...theirs];
 }
 
-// The rules for the current fight, and the position it starts from.
+// The rules for the current fight, the position it starts from, and how well the
+// enemy plays (options for the bot's search). The enemy moves first: it reacts to
+// your formation, so a piece left where it's attacked is at risk.
 export function fightSetup(run) {
-    const settings = { ...DEFAULT_SETTINGS, whiteRuler: run.ruler, blackRuler: currentFight(run).enemy.ruler };
-    return { settings, start: createCustomState(fightPieces(run), settings) };
+    const fight = currentFight(run);
+    const settings = { ...DEFAULT_SETTINGS, whiteRuler: run.ruler, blackRuler: fight.enemy.ruler };
+    const start = createCustomState(fightPieces(run), settings, { turn: BLACK });
+    return { settings, start, bot: fight.bot ?? {} };
+}
+
+// The squares of your first two ranks the enemy attacks at the start of the fight,
+// so the formation screen can warn about them.
+export function attackedSquares(run) {
+    const { start } = fightSetup(run);
+    const squares = [];
+    for (const r of [6, 7]) {
+        for (let c = 0; c < 8; c++) {
+            if (isSquareAttacked(start, r, c, BLACK)) squares.push(squareName({ r, c }));
+        }
+    }
+    return squares;
+}
+
+// Your ruler may not start a fight where the enemy's first move could capture it.
+export function isRulerSafe(run) {
+    const ruler = run.army.find(piece => piece.type === 'king');
+    return !attackedSquares(run).includes(ruler.square);
 }
 
 const pieceAt = (run, square) => run.army.find(piece => piece.square === square);
@@ -85,7 +108,7 @@ export function movePiece(run, from, to) {
 }
 
 export function startFight(run) {
-    return run.stage === 'formation' ? { ...run, stage: 'fight' } : run;
+    return run.stage === 'formation' && isRulerSafe(run) ? { ...run, stage: 'fight' } : run;
 }
 
 // Leaving a fight unfinished (for example by reloading the page) sends you back
