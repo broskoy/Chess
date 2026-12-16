@@ -1,6 +1,8 @@
-# Chess with Rulers — Plan
+# Chess with Rulers — Design
 
 A single-player chess game against a bot, where each side's king is a ruler with a special ability. The first two rulers are the **Necromancer**, who raises the last enemy piece it captured, and the **Alchemist**, who converts pieces using a budget. The main mode is a run-based campaign.
+
+This file is the overview and the design decisions. What's done and what's left is in [progress.md](progress.md).
 
 ## Direction
 
@@ -33,7 +35,7 @@ How each ruler works, from the player's side, is its page in the Guide ([src/con
 - **New pawns only in your own half** (ranks 1–4 for white, 5–8 for black). A pawn made by alchemy hasn't marched anywhere. This also blocks two exploits:
   - Creating a pawn next to promotion that promotes straight away.
   - A points farm: rook on the 7th → pawn (+4), promote back to a rook, repeat.
-- **Starting budget** is a setting (`alchemistBudget`, default 0; the sandbox sets it). It was meant as the main tuning lever, with a bigger budget for rushing, but self-play found the Alchemist the strongest ruler already at 0 (see Phase 4).
+- **Starting budget** is a setting (`alchemistBudget`, default 0; the sandbox sets it). It was meant as the main tuning lever, with a bigger budget for rushing, but self-play found the Alchemist the strongest ruler already at 0 (see [Tuning by self-play](#tuning-by-self-play-not-guessing)).
 - Known shortcut, accepted for now: a pawn about to promote can become a rook for free, then a queen for 4 points (queen promotion for 4 points and an extra turn). Watch it in play-testing.
 
 ## Base rules
@@ -45,12 +47,17 @@ These carry over from standard chess, with a few deliberate changes.
 - Checkmate still works in practice: every move loses the ruler next turn. Stalemate becomes a loss, since you have to move into capture.
 - The engine setting `kingCapture` (on, not exposed in the game) switches back to standard check rules. The tests use it.
 
+### Draws
+- The same position three times is a draw. A position includes the board, turn, the graves and the Alchemist budgets. The UI checks it over its list of positions; the engine state doesn't keep history, to keep copying cheap for the bot.
+- No 50-move rule for now. Probably rare here; add it if play-testing shows games dragging on. If added, conversions shouldn't reset the count (free knight-bishop swaps could stall forever).
+- Lone rulers aren't a draw. Wandering around until someone slips up isn't fun, but abilities make "can anyone still win?" hard to decide. Idea for later: a 10-turn limit once both sides are below 5 material.
+
 ### No pawn double step
 - Removed. Pawns move one square at a time, even from their starting rank. Double steps pushed pawns too far too fast, and without en passant nothing held a double-stepping pawn back. It also removes the question of whether a raised, converted or campaign-placed pawn has moved.
 - Pawns are still the most problematic piece. They may be reworked later so promotion stops being a dilemma.
 
 ### Promotion
-- A pawn reaching the last rank **promotes to a rook** for now. Some promotion is needed so pushing pawns stays a goal, but a free queen is too strong.
+- A pawn reaching the last rank **promotes to a rook** for now. Some promotion is needed so pushing pawns stays a goal, but a free queen is too strong. (The game shows a promotion picker only when there's a choice.)
 - Rulers may get their own promotion rules later.
 
 ### No en passant
@@ -95,16 +102,30 @@ A run-based campaign: pick a ruler, descend, collect pieces and upgrades along t
 - **The Guide as a bestiary** (proposal): native species, rocks and cities get entries in the Guide's compendium as you meet them, with their flavor text. The compendium already exists, so it's a ready place to tell the story in pieces.
 - Natives can start as **reskins** of the standard pieces (new art, same moves), with one or two unique pieces per layer later.
 
+### The first version
+Build order step 1: a straight run of small fights with card rewards between them. Playable for testing; the numbers are first guesses.
+- **Content** in [src/content/campaign.js](src/content/campaign.js): the starting army (ruler, bishop, knight, 4 pawns: 10 points), four hand-written fights whose enemy armies grow (6, 11, 21 and 28 points, the last a rival Necromancer), and the card weights.
+- **The run** ([src/campaign.js](src/campaign.js)) is plain data saved in the browser after every step, so leaving or reloading continues it. Stages: formation, fight, reward, place, then won or lost.
+- **Formation:** your army against the next enemy, shown before the fight. Click a piece, then a square on your first two ranks, to move it there or swap it. The formation lasts for the whole run, so it only needs editing when you want to.
+- **Fights** start from that position (the engine can start from any position; copied games record it, and who moves first, in a Position header). Leaving a fight sends you back to the formation and it starts over (for now this also allows retrying a fight that's going badly).
+- **The enemy moves first.** Found in play-testing: with small armies there are open lines, and white moving first let a formation line up on an undefended enemy piece and take it on move one (a bishop on h2 against the knight on b8). Now the enemy reacts to your formation instead, and your own undefended pieces are your risk. To keep that fair, the formation screen tints the squares the enemy attacks at the start red, and a fight can't start with your ruler on one.
+- **Design rule for fights:** enemy armies shouldn't attack much of your two ranks at the start, so a safe formation always exists. Currently only the last fight does (its rooks see down the open a- and h-files: 4 squares).
+- **Bot strength per fight** (`bot` in the content): how many moves ahead it looks, from 1 in the first fight to 3 in the third, and full strength (its usual time limit) in the last. Also found in play-testing: at full strength the first fight was very hard, since the bot keeps its pawns on the other color from your bishop and refuses trades.
+- **Difficulty per run:** Easy, Medium or Hard, chosen under the ruler cards (remembered for the next run). The fight sets how far the enemy looks ahead; the difficulty sets its mistakes (see [Bot](#bot)). Hard is what the fights played like before: no mistakes.
+- **Finding from play-testing (2026-12-16): fair fights against a solid bot are a grind.** Even looking only three moves ahead, the bot doesn't hang pieces, avoids trades it doesn't like and harasses your ruler, so a fight is decided by material: with less of it you can't win, which is what happened in fight 3 (about 16 points against 21). So the run's excitement can't come from even chess. Difficulty should come from objectives (survive N turns), enemy numbers and predictable enemy behavior, and the player's edge from upgrades that bend the rules. "Crazier mechanics" are needed, not a smarter or dumber bot. No hidden aggression bonus either: on easier levels, the bot's mistakes do that work.
+- **Results:** a dialog over the final position. A win offers **3 piece cards** (different types, weighted: pawn 4, knight 3, bishop 3, rook 2, queen 1); the chosen piece is placed on an empty square of your first two ranks, then the next fight follows. A draw replays the fight. Losing ends the run; winning the fourth fight completes it.
+- Pieces don't have ids yet: not needed while nothing that happens in a fight carries over.
+
 ### Open questions
 - **What's at the bottom?** Leading idea: the living planet's heart (see Premise). Still open: what exactly draws everyone down, what the last fight looks like, and whether there's another ending (for example, turning back without damaging the heart).
 - **Run health:** what ends a run? Options: the ruler has a few lives and losing a fight costs one; failing a challenge only costs its reward; a loss costs a piece of your choice.
 - **What happens when a run ends** (in victory or not)? Loot brought back to the surface could feed the faction's unlocks.
 - **Run length:** how many layers, and how big each layer's chessboard map is (and how many supplies a layer allows).
 - **Naming:** the playable leader is a representative, not always a monarch. "Ruler" can stay as the rules term for the piece whose capture loses.
-- Does the player always play white? For now yes, with the enemy moving first (see Phase 5). Rivals and natives might start differently anyway.
+- Does the player always play white? For now yes, with the enemy moving first (see [The first version](#the-first-version)). Rivals and natives might start differently anyway.
 
 ### Build order
-1. (Done, see Phase 5.) A straight run without a map: pick a ruler, 3–4 small fights of rising difficulty, a card pick after each win, and a setup step to place new pieces. Test whether carrying the army over is fun, and how long a run takes.
+1. (Done, see [The first version](#the-first-version).) A straight run without a map: pick a ruler, 3–4 small fights of rising difficulty, a card pick after each win, and a setup step to place new pieces. Test whether carrying the army over is fun, and how long a run takes.
 2. Challenges (survive N turns) and one native faction with a board rule.
 3. The chessboard map with supplies, and the other kinds of encounters.
 
@@ -116,70 +137,24 @@ A run-based campaign: pick a ruler, descend, collect pieces and upgrades along t
 - **Alchemist:** whether the promote-then-upgrade shortcut is too strong.
 - **Pawns:** they're still the most problematic piece. A rework could end the promotion dilemma (see Base rules).
 
-## Scope
+## Bot
 
-### Phase 1 — Standard chess (done)
-- [x] Check, checkmate and stalemate (standard rules mode)
-- [x] King capture rule (setting, on by default)
-- [x] Castling (removed later, along with the pawn double step)
-- [x] Promotion (rook only for now; the UI shows a picker only when there's a choice)
-- [x] Removed en passant
-- [x] Game-over message, restart, undo
-- [x] Threefold repetition is a draw. A position includes the board, turn, the graves and the Alchemist budgets. The UI checks it over its list of positions; the engine state doesn't keep history, to keep copying cheap for the bot.
-- Skipped for now: the 50-move rule. Probably rare here; add it if play-testing shows games dragging on. If added, conversions shouldn't reset the count (free knight-bishop swaps could stall forever).
-- Not a draw: lone rulers. Wandering around until someone slips up isn't fun, but abilities make "can anyone still win?" hard to decide. Idea for later: a 10-turn limit once both sides are below 5 material.
-- Later: post-game review (step back and forward through a finished game, or a copied one). Every position is already stored, so it's mostly UI.
+The bot ([src/bot.js](src/bot.js)) only uses the engine, so it also runs in Node. It was built in steps that were each playable: a random bot, then a greedy one (the most valuable capture, the ruler above all), then a search.
 
-### Phase 2 — Rulers framework and the Necromancer
-- [x] Remove drops (engine, hands UI, drop settings)
-- [x] Each side has a ruler type (settings `whiteRuler` / `blackRuler`: plain king, Necromancer, later Alchemist)
-- [x] Track the grave: square and dead piece, updated on every capture
-- [x] Resurrect move, available when the grave square is empty and the side's ruler is a Necromancer
-- [x] Show the grave on the board (purple border, also while a piece stands on it; a faded ghost of the dead piece while it's open, in the color it would rise as and with a pulsing border when you can raise it). Click the open grave to resurrect
-- [x] Choose your ruler in the main menu; ruler icons beside the board
-- [x] Tests for grave tracking, blocking, resurrection colors
+### How it plays
+- Alpha-beta search with iterative deepening, about 0.8s per move, in a Web Worker so the page doesn't freeze. Evaluation: material, plus small bonuses for central knights/bishops and advanced pawns; capturing the ruler is a win (faster wins preferred). Past the search depth it follows captures until quiet, and responds when its ruler is attacked. Reaches depth 4-5 in the middlegame and about 7 in endgames (200-600k positions/s). Equal moves are picked at random so games vary.
+- An Alchemist's unspent points count as one pawn each, since they turn back into material one for one. Leaving them at 0 was a real bug found in play: after the player turned their queen into a rook, the bot saw itself 4 points ahead and let its queen be traded for that rook. The weight can be tuned by self-play.
+- Resurrecting and converting are moves, so the search sees what they do. What it can't see yet is an open grave's threat (a strong enemy piece waiting, a piece tied to the grave): that value is 0 for now.
 
-### Phase 3 — Alchemist
-- [x] Budget in the game state, conversion moves (`{ type: 'convert', at, into }`)
-- [x] UI: conversion buttons for all five types beside the player's column, always visible; greyed out without prices until a piece is selected, then priced and lit up where allowed. Blue budget squircle in the player's column; conversion sound. The starting budget is an engine setting (`alchemistBudget`, default 0), set in the sandbox
-- [x] Tests
+### Difficulty levels
+- Easy, medium and hard (`BOT_LEVELS` in [src/bot.js](src/bot.js)). Hard always plays its best move. Easier levels make mistakes that look human rather than stupid: the bot scores every move, then picks among the moves close to the best one (better moves more likely), never one its search sees as more than a margin worse (2 pawns on easy, 1 on medium). So they miss good moves and drift into worse positions, but don't hang a piece outright, never miss capturing the ruler, and play their best move when the game is won or lost. In the campaign the fight also limits how far it looks ahead; in the sandbox it searches for its usual time.
+- To tune: the margins and how often they deviate (`temperature`). If easy still feels too solid, it could also look less far ahead.
 
-### Main menu
-- [x] Title screen, the hub every screen goes back to: the game's name (placeholder) above four buttons
-  - **Campaign** continues the run in progress, or opens the ruler cards below to start one (see Phase 5). A back arrow in the corner (or Esc) returns to the title
-  - **Guide** opens the guide (below)
-  - **Sandbox** sets up any game, for trying things out and play-testing:
-    - Each side picks a ruler (small cards) and who plays it: **You**, or the bot at **Easy**, **Medium** or **Hard**. So you can play either color, watch the bot play itself (or one level against another), or play both sides on one screen. The side you play is drawn at the bottom (white if you play both or neither)
-    - The Alchemist's starting points (shown only when a side is an Alchemist)
-    - **Continue a copied game:** paste text from the copy button. It's checked as you paste; while it's valid, its rulers and budget are used (shown, but locked) and the game continues from its last position
-    - The choices are remembered in the browser. Restart starts the same setup from the beginning
-    - With two players on one screen, the conversion buttons belong to whoever's turn it is, and undo takes back one move. When the bot plays both sides, undo also takes back one move (and the bot plays on); pause with Settings to stop it
-  - **Settings** opens the settings dialog (below)
-  - No Exit button: browsers only let a page close a tab that a script opened, so on the website it couldn't do anything. Worth adding if the game is ever wrapped as a desktop app
-  - The home button in the game goes back to the title screen
-- [x] Ruler cards in playing-card proportions (5:7) with placeholder art: King, Necromancer, Alchemist, and a locked "Coming soon" card
-- [x] Hovering (or keyboard-focusing) a card previews it: the card grows and glows in its ruler's color, and its name fades into "Start as the ...". Clicking a card starts the run. On phones a tap starts directly, since there's no hover
-- [x] Picking a card starts a campaign run with that ruler. The name shows "..." while no card is hovered
-- [x] Settings is one dialog over a dimmed screen (like an Android dialog), opened from the title screen and from the gear in the game's side bar (or Esc in the game). Like most games, there's a single settings place that every menu opens, rather than the same controls repeated in several places. Only Sound for now, as an on/off switch
-  - It's a dialog rather than a screen so the game stays visible behind it. (Switching screens wouldn't lose the game either: screens are only hidden, and the game stays in memory.)
-  - Opened in the game, it **pauses** it: the button says Resume, undo is blocked, and the bot keeps thinking but holds its move until you resume, then plays it after a short delay so you see it happen
-- [x] The home button asks "Leave this game?" (Stay / Leave) when a game is in progress: started and not over. Otherwise it leaves straight away. Stay has the focus, so Enter doesn't leave by accident; Esc also stays. The game is paused while it asks, like with Settings
-- Later: saving the game in the browser so it survives a reload, with a Continue button on the title screen. The copy button's text format could store it
-- [ ] Card artwork
+### What each bot is for
+The campaign's difficulty comes from the run (buffs, restrictions, armies, board rules), not from a maximally strong bot. A strong bot is for balance testing in self-play behind the scenes, and as an "Insane" level in the sandbox for fun. Target around 2000 Elo with classic methods only, no neural networks: transposition table and better move ordering, then pruning (null-move, late-move reductions) and piece-square tables, then tuning the evaluation from self-play results. Each step is measured in self-play against the previous version. Shelved for now.
 
-### Phase 4 — Bot
-Built in steps that are each playable. The bot ([src/bot.js](src/bot.js)) only uses the engine, so it also runs in Node.
-- [x] Random bot: plays black (a plain King) and picks any legal move after a short pause. Undo takes back both its reply and your move
-- [x] Greedy bot: takes the most valuable capture available (the ruler above all), otherwise a random move
-- [x] Search (alpha-beta with iterative deepening, about 0.8s per move) in a Web Worker so the page doesn't freeze. Evaluation: material, plus small bonuses for central knights/bishops and advanced pawns; capturing the ruler is a win (faster wins preferred). Past the search depth it follows captures until quiet, and responds when its ruler is attacked. Reaches depth 4-5 in the middlegame and about 7 in endgames (200-600k positions/s). Equal moves are picked at random so games vary
-  - An Alchemist's unspent points count as one pawn each, since they turn back into material one for one. Leaving them at 0 was a real bug found in play: after the player turned their queen into a rook, the bot saw itself 4 points ahead and let its queen be traded for that rook. The weight can be tuned by self-play
-- [ ] Teach it the rest of the rulers' potential. Resurrecting and converting are already moves, so the search sees what they do; what it can't see yet is an open grave's threat (a strong enemy piece waiting, a piece tied to the grave). That value starts at 0
-- [x] Difficulty levels: easy, medium and hard (`BOT_LEVELS` in [src/bot.js](src/bot.js)). Hard always plays its best move. Easier levels make mistakes that look human rather than stupid: the bot scores every move, then picks among the moves close to the best one (better moves more likely), never one its search sees as more than a margin worse (2 pawns on easy, 1 on medium). So they miss good moves and drift into worse positions, but don't hang a piece outright, never miss capturing the ruler, and play their best move when the game is won or lost. In the campaign the fight also limits how far it looks ahead; in the sandbox it searches for its usual time
-  - To tune: the margins and how often they deviate (`temperature`). If easy still feels too solid, it could also look less far ahead
-
-**What each bot is for.** The campaign's difficulty comes from the run (buffs, restrictions, armies, board rules), not from a maximally strong bot. A strong bot is for balance testing in self-play behind the scenes, and as an "Insane" level in the sandbox for fun. Target around 2000 Elo with classic methods only, no neural networks: transposition table and better move ordering, then pruning (null-move, late-move reductions) and piece-square tables, then tuning the evaluation from self-play results. Each step is measured in self-play against the previous version. Shelved for now.
-
-**Tuning by self-play, not guessing.** Nobody knows yet what an open grave is worth, or whether one pawn per alchemy point is the right weight. [tools/selfplay.mjs](tools/selfplay.mjs) plays bot-against-bot games and reports win rates, so those values and ruler balance can be measured.
+### Tuning by self-play, not guessing
+Nobody knows yet what an open grave is worth, or whether one pawn per alchemy point is the right weight. [tools/selfplay.mjs](tools/selfplay.mjs) plays bot-against-bot games and reports win rates, so those values and ruler balance can be measured.
 
 These results are from before castling and the pawn double step were removed (2026-12-16), so they need to be measured again.
 
@@ -206,54 +181,48 @@ After the grave change (it now holds the last piece the Necromancer captured), s
 
 - Raises roughly doubled per game, and the Necromancer went from losing 2 to 1 against the Alchemist to about even. With these bots it's now as strong against the King as the Alchemist is.
 
-### Phase 5 — Campaign
-See [Campaign (draft)](#campaign-draft) for the premise and plan.
-- [x] A straight run of small fights with card rewards between them (build order step 1). Playable for testing; the numbers are first guesses
-  - **Content** in [src/content/campaign.js](src/content/campaign.js): the starting army (ruler, bishop, knight, 4 pawns: 10 points), four hand-written fights whose enemy armies grow (6, 11, 21 and 28 points, the last a rival Necromancer), and the card weights
-  - **The run** ([src/campaign.js](src/campaign.js)) is plain data saved in the browser after every step, so leaving or reloading continues it. Stages: formation, fight, reward, place, then won or lost
-  - **Formation:** your army against the next enemy, shown before the fight. Click a piece, then a square on your first two ranks, to move it there or swap it. The formation lasts for the whole run, so it only needs editing when you want to
-  - **Fights** start from that position (the engine can start from any position; copied games record it, and who moves first, in a Position header). Leaving a fight sends you back to the formation and it starts over (for now this also allows retrying a fight that's going badly)
-  - **The enemy moves first.** Found in play-testing: with small armies there are open lines, and white moving first let a formation line up on an undefended enemy piece and take it on move one (a bishop on h2 against the knight on b8). Now the enemy reacts to your formation instead, and your own undefended pieces are your risk. To keep that fair, the formation screen tints the squares the enemy attacks at the start red, and a fight can't start with your ruler on one
-  - **Design rule for fights:** enemy armies shouldn't attack much of your two ranks at the start, so a safe formation always exists. Currently only the last fight does (its rooks see down the open a- and h-files: 4 squares)
-  - **Bot strength per fight** (`bot` in the content): how many moves ahead it looks, from 1 in the first fight to 3 in the third, and full strength (its usual time limit) in the last. Also found in play-testing: at full strength the first fight was very hard, since the bot keeps its pawns on the other color from your bishop and refuses trades
-  - **Difficulty per run:** Easy, Medium or Hard, chosen under the ruler cards (remembered for the next run). The fight sets how far the enemy looks ahead; the difficulty sets its mistakes (see Phase 4). Hard is what the fights played like before: no mistakes
-  - **Finding from play-testing (2026-12-16): fair fights against a solid bot are a grind.** Even looking only three moves ahead, the bot doesn't hang pieces, avoids trades it doesn't like and harasses your ruler, so a fight is decided by material: with less of it you can't win, which is what happened in fight 3 (about 16 points against 21). So the run's excitement can't come from even chess. Difficulty should come from objectives (survive N turns), enemy numbers and predictable enemy behavior, and the player's edge from upgrades that bend the rules. "Crazier mechanics" are needed, not a smarter or dumber bot. No hidden aggression bonus either: on easier levels, the bot's mistakes do that work
-  - **Results:** a dialog over the final position. A win offers **3 piece cards** (different types, weighted: pawn 4, knight 3, bishop 3, rook 2, queen 1); the chosen piece is placed on an empty square of your first two ranks, then the next fight follows. A draw replays the fight. Losing ends the run; winning the fourth fight completes it
-  - Not yet: piece ids (not needed while nothing that happens in a fight carries over), upgrades, the map, supplies, challenges, terrain
-- [ ] Play-test and tune: starting army, how fast enemies grow, whether the card choice is a real choice (if it's always "take the rook", cards need more variety)
+## Interface
 
-### Polish (done so far)
-- [x] Published on GitHub Pages: https://broskoy.github.io/Chess/ (serves `main` as static files; every push updates it)
-- [x] Turn indicator ("stoplight" beside the board): one marker slides to the side to move, changing from white through gray to black. No glow (a glowing black light looked odd). At game end it stays with the winner; on a draw it parks in the middle in gray
-- [x] Sounds (synthesized in the browser, no audio files; on/off switch in Settings, remembered in the browser)
-- [x] Icon buttons: house (main menu), gear (settings), circular arrow (restart), curved arrow (undo). Drawn by hand as inline SVG, so there's no icon license to track
-- Removed the flip board button (not needed once you always play from your own side). The board is drawn with black at the bottom when you play black in the sandbox. Auto-flip each turn was tried earlier and felt disorienting.
-- Removed the Rules panel (it changed rules mid-game; the menu picks rulers now). Rule settings aren't saved in the browser anymore, only the sound preference is.
-- [x] No status line: the turn light, the red ruler square and the grave glow already show what it said
-- [x] **Landscape only.** The game is laid out sideways: the players' columns, the board and the side bar in one row, so the board can take the window's height (squares up to 80px). Asked around, most people don't mind a mandatory orientation, and one layout done well beats two done halfway
-  - Phones in portrait get a "turn your phone sideways" screen (an animated phone icon) over everything, and the game pauses until they turn it. It's for touch screens up to 600px wide, so tablets and narrow desktop windows still show the game
-  - Phones in landscape (about 330-410px of height once the address bar is gone): the board fills the height, the squircles stay about 40-45px so they're easy to tap, and the other screens get more compact (title buttons two by two, smaller gaps, the back button's room on the left instead of above). Heights use `100dvh`, the space left by the browser's address bar
-  - The campaign run screen follows the same idea: its text, reward cards and buttons in a panel left of the board
-  - Taps go through immediately (`touch-action: manipulation` turns off the double-tap-zoom wait)
-  - Later: a web app manifest with `"orientation": "landscape"` and fullscreen, so a game added to the home screen opens sideways without the browser's bars
-- [x] Resurrect sound
-- [x] Last move highlighted on the board (for a resurrection, the square where the piece rose)
-- [x] Players' columns left of the board (they used to be rows above and below it, which took height that landscape doesn't have): the opponent's at the top, yours at the bottom, each with the ruler icon (placeholder art in the ruler's color) in the corner, material, and the ruler ability box toward the middle. For the Alchemist, the five conversion buttons sit in an outer column beside yours
-  - Material: total piece values on the board per side (pawn 1, knight 3, bishop 3, rook 5, queen 9), so players don't have to recount after raises and conversions
-  - Necromancer box: the grave's enemy piece in the Necromancer's color; faded while blocked, glowing when it can be raised (click to raise); empty when there's nothing to raise
-  - A plain King has no ability box
-  - Alchemist box: budget in blue
-- [x] Side bar right of the board, spanning its height, for general controls: home, settings, restart and undo two by two at the top, the turn light in the middle, and 4 empty slots for items two by two at the bottom (symmetric, so the light sits in the middle). Its squircles scale with the board so it always fits beside it; two columns keep them big enough to tap on a phone
-- [x] Copy game button (testing tool, in the first item slot for now): copies the game so far in the PGN-like format of [src/notation.js](src/notation.js) — headers with the rulers and rules, then coordinate moves (`e2e4`, `N@d5` for a resurrection, `d4=B` for a conversion). Paste it to share a position for debugging
-- [x] Guide: a compendium. A list on the left (Basics as text links, rulers as small cards in their colors, pieces as square tiles) and the chosen entry's page on the right, each scrolling on its own. It opens on How to Play the first time, then on the entry you looked at last; Esc or the back arrow return to the title
-  - The instructions live in the compendium itself, as its Basics group, rather than in a separate place
-  - The text lives in the code, next to what it describes: each ruler's page with its name and color in [src/content/rulers.js](src/content/rulers.js), each piece's in [src/content/pieces.js](src/content/pieces.js), and the Basics pages in [src/content/basics.js](src/content/basics.js). A new ruler or piece shows up in the list by itself. Numbers like piece values are filled in from the engine, so the guide can't disagree with the rules. It started as a separate guide.md, but nobody read that as a file (the game is where you read descriptions), and its numbers had to be kept in step with the rules by hand
-  - The text is written in a small part of Markdown (paragraphs, `- ` lists, `**bold**`, `*italics*`; a paragraph that is all bold is a heading), which [src/guide.js](src/guide.js) turns into the page
-  - Later: open the guide on the right page from elsewhere, e.g. an info button on each ruler card, or a Guide button in the Settings dialog that opens your ruler's page during a game
-- Later: piece images instead of Unicode, ruler artwork
+### Screens
+- **Title screen**, the hub every screen goes back to: the game's name (placeholder) above four buttons. A back arrow in the corner (or Esc) returns to it from the other screens, and the home button returns to it from a game.
+  - **Campaign** continues the run in progress, or opens the ruler cards to start one.
+  - **Sandbox** sets up any game, for trying things out and play-testing:
+    - Each side picks a ruler (small cards) and who plays it: **You**, or the bot at **Easy**, **Medium** or **Hard**. So you can play either color, watch the bot play itself (or one level against another), or play both sides on one screen. The side you play is drawn at the bottom (white if you play both or neither).
+    - The Alchemist's starting points (shown only when a side is an Alchemist).
+    - **Continue a copied game:** paste text from the copy button. It's checked as you paste; while it's valid, its rulers and budget are used (shown, but locked) and the game continues from its last position.
+    - The choices are remembered in the browser. Restart starts the same setup from the beginning.
+    - With two players on one screen, the conversion buttons belong to whoever's turn it is, and undo takes back one move. When the bot plays both sides, undo also takes back one move (and the bot plays on); pause with Settings to stop it.
+  - **Guide** and **Settings** (below).
+  - No Exit button: browsers only let a page close a tab that a script opened, so on the website it couldn't do anything. Worth adding if the game is ever wrapped as a desktop app.
+- **Ruler cards** in playing-card proportions (5:7) with placeholder art: King, Necromancer, Alchemist, and a locked "Coming soon" card. Hovering (or keyboard-focusing) a card previews it: the card grows and glows in its ruler's color, and its name fades into "Start as the ..." (which shows "..." while no card is hovered). Clicking a card starts a run with that ruler. On phones a tap starts directly, since there's no hover. The difficulty is chosen below the cards.
+- **Settings** is one dialog over a dimmed screen (like an Android dialog), opened from the title screen and from the gear in the game's side bar (or Esc in the game). Like most games, there's a single settings place that every menu opens, rather than the same controls repeated in several places. Only Sound for now, as an on/off switch.
+  - It's a dialog rather than a screen so the game stays visible behind it. (Switching screens wouldn't lose the game either: screens are only hidden, and the game stays in memory.)
+  - Opened in the game, it **pauses** it: the button says Resume, undo is blocked, and the bot keeps thinking but holds its move until you resume, then plays it after a short delay so you see it happen.
+- **Leaving a game:** the home button asks "Leave this game?" (Stay / Leave) when a game is in progress: started and not over. Otherwise it leaves straight away. Stay has the focus, so Enter doesn't leave by accident; Esc also stays. The game is paused while it asks, like with Settings.
+- **Guide:** a compendium. A list on the left (Basics as text links, rulers as small cards in their colors, pieces as square tiles) and the chosen entry's page on the right, each scrolling on its own. It opens on How to Play the first time, then on the entry you looked at last.
+  - The instructions live in the compendium itself, as its Basics group, rather than in a separate place.
+  - The text lives in the code, next to what it describes: each ruler's page with its name and color in [src/content/rulers.js](src/content/rulers.js), each piece's in [src/content/pieces.js](src/content/pieces.js), and the Basics pages in [src/content/basics.js](src/content/basics.js). A new ruler or piece shows up in the list by itself. Numbers like piece values are filled in from the engine, so the guide can't disagree with the rules. It started as a separate guide.md, but nobody read that as a file (the game is where you read descriptions), and its numbers had to be kept in step with the rules by hand.
+  - The text is written in a small part of Markdown (paragraphs, `- ` lists, `**bold**`, `*italics*`; a paragraph that is all bold is a heading), which [src/guide.js](src/guide.js) turns into the page.
 
-### Not planned
-- **Online multiplayer.** There's no server, and the game is designed around the bot.
+### Game screen
+- **Landscape only.** The game is laid out sideways: the players' columns, the board and the side bar in one row, so the board can take the window's height (squares up to 80px). Asked around, most people don't mind a mandatory orientation, and one layout done well beats two done halfway.
+  - Phones in portrait get a "turn your phone sideways" screen (an animated phone icon) over everything, and the game pauses until they turn it. It's for touch screens up to 600px wide, so tablets and narrow desktop windows still show the game.
+  - Phones in landscape (about 330-410px of height once the address bar is gone): the board fills the height, the squircles stay about 40-45px so they're easy to tap, and the other screens get more compact (title buttons two by two, smaller gaps, the back button's room on the left instead of above). Heights use `100dvh`, the space left by the browser's address bar.
+  - The campaign run screen follows the same idea: its text, reward cards and buttons in a panel left of the board.
+  - Taps go through immediately (`touch-action: manipulation` turns off the double-tap-zoom wait).
+- **Players' columns** left of the board (they used to be rows above and below it, which took height that landscape doesn't have): the opponent's at the top, yours at the bottom, each with the ruler icon (placeholder art in the ruler's color) in the corner, material, and the ruler ability box toward the middle.
+  - Material: total piece values on the board per side, so players don't have to recount after raises and conversions.
+  - Necromancer box: the grave's enemy piece in the Necromancer's color; faded while blocked, glowing when it can be raised (click to raise); empty when there's nothing to raise. A plain King has no ability box.
+  - Alchemist box: budget in blue. The five conversion buttons sit in an outer column beside yours, always visible: greyed out without prices until a piece is selected, then priced and lit up where allowed.
+- **Side bar** right of the board, spanning its height: home, settings, restart and undo two by two at the top, the turn light in the middle, and 4 empty slots for items two by two at the bottom (symmetric, so the light sits in the middle). Its squircles scale with the board so it always fits beside it; two columns keep them big enough to tap on a phone. The icons (house, gear, circular arrow, curved arrow) are drawn by hand as inline SVG, so there's no icon license to track.
+- **Turn light** ("stoplight"): one marker slides to the side to move, changing from white through gray to black. No glow (a glowing black light looked odd). At game end it stays with the winner; on a draw it parks in the middle in gray.
+- **On the board:** the last move is highlighted (for a resurrection, the square where the piece rose), and an attacked ruler's square turns red. The grave has a purple border, also while a piece stands on it; while it's open, a faded ghost of the dead piece shows in the color it would rise as, with a pulsing border when you can raise it. Click the open grave to resurrect.
+- **Sounds** are synthesized in the browser (no audio files), including a resurrect and a conversion sound; on/off in Settings, remembered in the browser.
+- **Copy game button** (testing tool, in the first item slot for now): copies the game so far in the PGN-like format of [src/notation.js](src/notation.js) — headers with the rulers and rules, then coordinate moves (`e2e3`, `N@d5` for a resurrection, `d4=B` for a conversion). Paste it into the sandbox to continue it, or share it for debugging.
+- **Removed:**
+  - The flip board button (not needed once you always play from your own side). The board is drawn with black at the bottom when you play black in the sandbox. Auto-flip each turn was tried earlier and felt disorienting.
+  - The Rules panel (it changed rules mid-game; the menu picks rulers now). Rule settings aren't saved in the browser, only the sound preference is.
+  - The status line: the turn light, the red ruler square and the grave glow already show what it said.
 
 ## Technical approach
 
@@ -290,6 +259,7 @@ See [Campaign (draft)](#campaign-draft) for the premise and plan.
 - `fromFEN` loads standard FEN positions, mainly for tests.
 
 ### Running
+- Live at https://broskoy.github.io/Chess/: GitHub Pages serves `main` as static files, so every push updates it.
 - Game: `npm run serve`, then open http://localhost:8000. ES modules don't load from `file://`, so opening index.html directly won't work. The server ([serve.py](serve.py)) disables browser caching so edits show up on a normal reload.
 - Tests: `npm test`.
 - Bot-against-bot games: `npm run selfplay -- --games 100 --depth 3 --budget 0 --seed 1`. Every ruler pair plays with colors swapped each game; the same seed repeats the same games.
