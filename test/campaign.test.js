@@ -1,0 +1,95 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { getLegalMoves, getStatus, materialOf, piecesOf } from '../src/engine.js';
+import {
+    newRun, isValidRun, fightSetup, fightPieces, movePiece, startFight, abandonFight, finishFight,
+    offerCards, chooseCard, placePiece, isFormationSquare, fightCount,
+} from '../src/campaign.js';
+import { FIGHTS, CARD_WEIGHTS } from '../src/content/campaign.js';
+import { parsePlacedPiece } from '../src/notation.js';
+
+// A fixed sequence of "random" numbers, for repeatable card offers.
+const sequence = (...values) => () => values.shift() ?? 0;
+
+test('every fight is a playable position with both rulers', () => {
+    FIGHTS.forEach((fight, index) => {
+        const run = { ...newRun('alchemist'), fight: index };
+        const { settings, start } = fightSetup(run);
+        assert.equal(settings.whiteRuler, 'alchemist');
+        assert.equal(settings.blackRuler, fight.enemy.ruler);
+        assert.equal(getStatus(start).result, 'playing', fight.name);
+        assert.ok(getLegalMoves(start).length > 0);
+        // Pieces on distinct squares, enemies on their own two ranks.
+        assert.equal(piecesOf(start).length, fightPieces(run).length, `${fight.name}: overlapping pieces`);
+        for (const text of fight.enemy.army) assert.ok(parsePlacedPiece(text, 'black').r <= 2, text);
+    });
+});
+
+test('enemy armies grow from fight to fight', () => {
+    const enemy = FIGHTS.map((fight, index) => materialOf(fightSetup({ ...newRun('king'), fight: index }).start, 'black'));
+    assert.deepEqual(enemy, [6, 11, 21, 28]);
+});
+
+test('a new run starts at the first fight with a small army on ranks 1-2', () => {
+    const run = newRun('necromancer');
+    assert.ok(isValidRun(run));
+    assert.equal(run.stage, 'formation');
+    assert.equal(run.fight, 0);
+    assert.ok(run.army.every(piece => isFormationSquare(piece.square)));
+    assert.equal(run.army.filter(piece => piece.type === 'king').length, 1);
+    assert.equal(materialOf(fightSetup(run).start, 'white'), 10);
+});
+
+test('saved runs are only used if they are whole and of this version', () => {
+    assert.ok(!isValidRun(null));
+    assert.ok(!isValidRun({ ...newRun('king'), version: 0 }));
+    assert.ok(!isValidRun({ ...newRun('king'), fight: 99 }));
+    assert.ok(isValidRun(JSON.parse(JSON.stringify(newRun('king')))));
+});
+
+test('the formation can be edited: move to an empty square, or swap', () => {
+    let run = newRun('king');
+    run = movePiece(run, 'g1', 'h2');
+    assert.ok(run.army.some(p => p.type === 'knight' && p.square === 'h2'));
+    run = movePiece(run, 'e1', 'd2');   // ruler and pawn swap
+    assert.ok(run.army.some(p => p.type === 'king' && p.square === 'd2'));
+    assert.ok(run.army.some(p => p.type === 'pawn' && p.square === 'e1'));
+    assert.equal(movePiece(run, 'd2', 'd5'), run, 'not past rank 2');
+    assert.equal(movePiece(run, 'a1', 'a2'), run, 'no piece there');
+    assert.equal(movePiece(startFight(run), 'd2', 'a1').army, run.army, 'not during a fight');
+});
+
+test('a won fight offers different cards, and the chosen piece is placed', () => {
+    let run = startFight(newRun('king'));
+    run = finishFight(run, 'won', sequence(0, 0.99, 0));
+    assert.equal(run.stage, 'reward');
+    assert.equal(new Set(run.offer).size, 3);
+    assert.ok(run.offer.every(type => type in CARD_WEIGHTS));
+
+    const type = run.offer[1];
+    run = chooseCard(run, 1);
+    assert.equal(run.stage, 'place');
+    assert.equal(placePiece(run, 'e1'), run, 'occupied');
+    assert.equal(placePiece(run, 'a5'), run, 'past rank 2');
+    run = placePiece(run, 'a1');
+    assert.equal(run.stage, 'formation');
+    assert.equal(run.fight, 1);
+    assert.ok(run.army.some(p => p.type === type && p.square === 'a1'));
+});
+
+test('card offers draw each type at most once', () => {
+    for (let i = 0; i < 50; i++) {
+        const offer = offerCards();
+        assert.equal(new Set(offer).size, offer.length);
+        assert.equal(offer.length, 3);
+    }
+});
+
+test('losing ends the run, a draw replays the fight, and the last win ends it', () => {
+    const run = startFight(newRun('king'));
+    assert.equal(finishFight(run, 'lost').stage, 'lost');
+    assert.equal(finishFight(run, 'draw').stage, 'formation');
+    assert.equal(abandonFight(run).stage, 'formation');
+    const last = startFight({ ...newRun('king'), fight: fightCount() - 1 });
+    assert.equal(finishFight(last, 'won').stage, 'won');
+});
