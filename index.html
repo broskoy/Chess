@@ -63,16 +63,33 @@
         <button id="settings-close" class="title-button">Close</button>
     </dialog>
 
-    <!-- Asked by the home button when a game is in progress. "Stay" comes first, so it
-         has the focus and Enter doesn't leave by accident. -->
-    <dialog id="leave-game" class="dialog" aria-labelledby="leave-heading">
-        <h2 id="leave-heading">Leave this game?</h2>
-        <p>The game in progress will be lost.</p>
+    <!-- A yes-or-no question, like leaving a game in progress. The safe answer comes
+         first, so it has the focus and Enter doesn't confirm by accident. -->
+    <dialog id="confirm" class="dialog" aria-labelledby="confirm-heading">
+        <h2 id="confirm-heading"></h2>
+        <p id="confirm-text"></p>
         <div class="dialog-buttons">
-            <button id="leave-stay" class="title-button">Stay</button>
-            <button id="leave-confirm" class="title-button danger">Leave</button>
+            <button id="confirm-no" class="title-button"></button>
+            <button id="confirm-yes" class="title-button danger"></button>
         </div>
     </dialog>
+
+    <!-- Campaign run: your formation against the next fight's army -->
+    <section id="run" hidden>
+        <button id="run-back" class="icon-button back-button" title="Back (Esc)" aria-label="Back">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <header class="run-header">
+            <p class="run-step"></p>
+            <h2 class="run-title"></h2>
+            <p class="run-note"></p>
+        </header>
+        <div class="run-board"></div>
+        <div class="run-actions">
+            <button class="run-fight title-button">Fight</button>
+            <button class="run-abandon title-button danger">Abandon run</button>
+        </div>
+    </section>
 
     <!-- Campaign: choose your ruler -->
     <section id="menu" hidden>

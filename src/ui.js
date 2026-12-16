@@ -7,17 +7,14 @@ import { sounds } from './sound.js';
 import { setupMenu } from './menu.js';
 import { setupGuide } from './guide.js';
 import { setupSandbox } from './sandbox.js';
+import { setupRunScreen } from './run-screen.js';
 import { RULER_INFO } from './rulers.js';
 import { gameToText } from './notation.js';
+import { SYMBOLS } from './pieces.js';
 // The bot never answers faster than this, so its move doesn't appear instantly.
 const BOT_DELAY_MS = 500;
 // After resuming from a pause, a move the bot found meanwhile waits this long.
 const RESUME_DELAY_MS = 400;
-
-const SYMBOLS = {
-    'white-king': '♔', 'white-queen': '♕', 'white-rook': '♖', 'white-bishop': '♗', 'white-knight': '♘', 'white-pawn': '♙',
-    'black-king': '♚', 'black-queen': '♛', 'black-rook': '♜', 'black-bishop': '♝', 'black-knight': '♞', 'black-pawn': '♟',
-};
 
 const sameSquare = (a, b) => a !== null && b !== null && a.r === b.r && a.c === b.c;
 const capitalize = s => s[0].toUpperCase() + s.slice(1);
@@ -467,15 +464,15 @@ document.addEventListener('keydown', event => {
 const titleScreen = document.getElementById('title');
 const guideScreen = document.getElementById('guide');
 const sandboxScreen = document.getElementById('sandbox');
+const runScreen = document.getElementById('run');
 const menuScreen = document.getElementById('menu');
 const gameScreen = document.getElementById('game');
 function showScreen(screen) {
-    for (const each of [titleScreen, menuScreen, sandboxScreen, guideScreen, gameScreen]) {
+    for (const each of [titleScreen, menuScreen, runScreen, sandboxScreen, guideScreen, gameScreen]) {
         each.hidden = each !== screen;
     }
 }
 
-document.getElementById('campaign').onclick = () => showScreen(menuScreen);
 document.getElementById('menu-back').onclick = () => showScreen(titleScreen);
 
 // The guide opens on the entry shown last time (How to Play the first time).
@@ -497,6 +494,7 @@ setupSandbox({
     save: choice => saveStored(SANDBOX_KEY, choice),
     onStart({ settings, bots, game }) {
         ui.startGame(settings, { bots, game });
+        inCampaignFight = false;
         showScreen(gameScreen);
     },
 });
@@ -520,7 +518,7 @@ document.getElementById('open-settings').onclick = openSettings;
 document.getElementById('open-game-settings').onclick = openSettings;
 document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
-    if (!menuScreen.hidden || !guideScreen.hidden || !sandboxScreen.hidden) showScreen(titleScreen);
+    if (!menuScreen.hidden || !guideScreen.hidden || !sandboxScreen.hidden || !runScreen.hidden) showScreen(titleScreen);
     else if (!gameScreen.hidden) {
         // Without this, the browser treats the same key press as closing the dialog.
         event.preventDefault();
@@ -528,40 +526,87 @@ document.addEventListener('keydown', event => {
     }
 });
 
-// For now the player is always white, against a plain King.
+// Asks a yes-or-no question in a dialog; resolves to true for yes. Esc, or the
+// safe answer (which has the focus), resolve to false.
+const confirmDialog = document.getElementById('confirm');
+function confirm({ title, text, yes, no }) {
+    document.getElementById('confirm-heading').textContent = title;
+    document.getElementById('confirm-text').textContent = text;
+    document.getElementById('confirm-yes').textContent = yes;
+    document.getElementById('confirm-no').textContent = no;
+    confirmDialog.returnValue = '';
+    confirmDialog.showModal();
+    return new Promise(resolve => {
+        confirmDialog.addEventListener('close', () => resolve(confirmDialog.returnValue === 'yes'), { once: true });
+    });
+}
+document.getElementById('confirm-yes').onclick = () => confirmDialog.close('yes');
+document.getElementById('confirm-no').onclick = () => confirmDialog.close();
+
+// Campaign: Campaign continues the run in progress, or starts one by choosing a
+// ruler. The run is stored in the browser, so it survives leaving and reloading.
+const RUN_KEY = 'chess-run';
+let inCampaignFight = false;   // whether the game on screen is a campaign fight
+const run = setupRunScreen({
+    element: runScreen,
+    load: () => loadStored(RUN_KEY, null),
+    save: state => saveStored(RUN_KEY, state),
+    clear: () => saveStored(RUN_KEY, null),
+    confirm,
+    onFight({ settings, start }) {
+        ui.startGame(settings, { start });
+        inCampaignFight = true;
+        showScreen(gameScreen);
+    },
+    onAbandon: () => showScreen(titleScreen),
+});
+function openCampaign() {
+    if (run.hasRun()) {
+        run.resume();
+        showScreen(runScreen);
+    } else {
+        showScreen(menuScreen);
+    }
+}
+document.getElementById('campaign').onclick = openCampaign;
+document.getElementById('run-back').onclick = () => showScreen(titleScreen);
+
+// The player is white; the run decides the opponents.
 setupMenu({
     cardsElement: document.getElementById('ruler-cards'),
     startText: document.getElementById('start-text'),
     startName: document.getElementById('start-name'),
     onStart(ruler) {
-        ui.startGame({ ...DEFAULT_SETTINGS, whiteRuler: ruler, blackRuler: 'king' });
-        showScreen(gameScreen);
+        run.start(ruler);
+        showScreen(runScreen);
     },
 });
 
 // The home button asks first if leaving would lose a game in progress (one that has
-// started and isn't over). While it asks, the game is paused. Esc or Stay go back.
-const leaveDialog = document.getElementById('leave-game');
+// started and isn't over). While it asks, the game is paused. A campaign fight left
+// this way starts over from your formation; the home button returns there.
 function leaveGame() {
     ui.stopBot();
     ui.resume();   // un-pauses; the bot's held move was dropped by stopBot
-    showScreen(titleScreen);
+    if (inCampaignFight) {
+        inCampaignFight = false;
+        openCampaign();
+    } else {
+        showScreen(titleScreen);
+    }
 }
-document.getElementById('to-menu').onclick = () => {
+document.getElementById('to-menu').onclick = async () => {
     if (ui.status.result !== 'playing' || ui.moves.length === 0) {
         leaveGame();
         return;
     }
     ui.pause();
-    leaveDialog.returnValue = '';
-    leaveDialog.showModal();
-};
-document.getElementById('leave-stay').onclick = () => leaveDialog.close();
-document.getElementById('leave-confirm').onclick = () => leaveDialog.close('leave');
-leaveDialog.addEventListener('close', () => {
-    if (leaveDialog.returnValue === 'leave') leaveGame();
+    const leave = await confirm(inCampaignFight
+        ? { title: 'Leave this fight?', text: 'You can fight it again from your formation.', yes: 'Leave', no: 'Stay' }
+        : { title: 'Leave this game?', text: 'The game in progress will be lost.', yes: 'Leave', no: 'Stay' });
+    if (leave) leaveGame();
     else ui.resume();
-});
+};
 showScreen(titleScreen);
 
 // Copies the game so far (rulers and every move) to the clipboard, e.g. to share a
