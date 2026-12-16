@@ -74,6 +74,13 @@
         </div>
     </dialog>
 
+    <!-- The end of a campaign fight: won, lost or drawn, and what happens next -->
+    <dialog id="fight-result" class="dialog" aria-labelledby="result-heading">
+        <h2 id="result-heading"></h2>
+        <p id="result-text"></p>
+        <button id="result-continue" class="title-button"></button>
+    </dialog>
+
     <!-- Campaign run: your formation against the next fight's army -->
     <section id="run" hidden>
         <button id="run-back" class="icon-button back-button" title="Back (Esc)" aria-label="Back">
@@ -84,9 +91,11 @@
             <h2 class="run-title"></h2>
             <p class="run-note"></p>
         </header>
+        <div class="run-cards" hidden></div>
         <div class="run-board"></div>
         <div class="run-actions">
             <button class="run-fight title-button">Fight</button>
+            <button class="run-finish title-button">Finish</button>
             <button class="run-abandon title-button danger">Abandon run</button>
         </div>
     </section>

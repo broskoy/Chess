@@ -641,7 +641,7 @@ body {
     gap: 20px;
     padding: 24px 0;
 }
-.run-header { text-align: center; max-width: calc(var(--tile) * 8 + 10px); }
+.run-header { text-align: center; max-width: min(560px, 92vw); }
 .run-step {
     margin: 0;
     color: #999;
@@ -658,7 +658,44 @@ body {
     border: 5px solid #444;
     user-select: none;
 }
+/* While choosing a reward, the board is only for reference, so it shrinks to leave
+   room for the cards. */
+#run[data-stage="reward"] { --tile: clamp(24px, calc((100vh - 580px) / 8), 40px); }
 .formation-square { background-image: linear-gradient(rgba(70, 130, 220, 0.22), rgba(70, 130, 220, 0.22)); }
 .run-actions { display: flex; gap: 12px; width: calc(var(--tile) * 8 + 10px); }
 .run-actions .title-button { flex: 1; }
 .run-actions .title-button[hidden] { display: none; }
+#fight-result .title-button { align-self: stretch; }
+/* Outside the formation and placing, the board only shows your army. */
+.tile.still { cursor: default; }
+
+/* Reward cards: a piece, its name and value, in playing-card proportions */
+.run-cards { display: flex; gap: 16px; }
+.run-cards[hidden] { display: none; }
+.reward-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    width: clamp(90px, 22vw, 130px);
+    aspect-ratio: 5 / 7;
+    background: #2d2d2d;
+    border: 2px solid #444;
+    border-radius: 12px;
+    color: #eee;
+    font-family: inherit;
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.reward-art { font-size: clamp(44px, 11vw, 64px); line-height: 1.1; }
+.reward-name { font-size: 18px; }
+.reward-value { font-size: 13px; color: #999; }
+.reward-card:focus-visible { outline: none; border-color: #aaa; transform: translateY(-6px); }
+@media (hover: hover) {
+    .reward-card:hover {
+        transform: translateY(-6px) scale(1.04);
+        border-color: #aaa;
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
+    }
+}

@@ -27,6 +27,7 @@ class ChessUI {
         this.bots = { white: false, black: true };   // which sides the bot plays (none, one or both)
         this.botTimer = null;
         this.botRequest = 0;        // numbers each question to the bot, so stale answers are ignored
+        this.onGameEnd = null;      // called with the status when a move ends the game
         this.paused = false;        // while paused, the bot's answer is held until resume()
         this.heldMove = null;
         // The bot thinks in a background thread, so the page stays responsive.
@@ -46,6 +47,7 @@ class ChessUI {
         this.stopBot();
         this.history = states;
         this.moves = moves;
+        this.status = null;   // so a game loaded already over doesn't count as just ended
         this.clearSelection();
         this.update();
     }
@@ -119,6 +121,7 @@ class ChessUI {
 
     // Recomputes everything derived from the current position, then redraws.
     update() {
+        const wasPlaying = this.status?.result === 'playing';
         this.legalMoves = getLegalMoves(this.state);
         this.status = getStatus(this.state, this.legalMoves);
         if (this.status.result === 'playing' && isThreefoldRepetition(this.history)) {
@@ -126,6 +129,7 @@ class ChessUI {
         }
         this.render();
         this.scheduleBotMove();
+        if (wasPlaying && this.status.result !== 'playing') this.onGameEnd?.(this.status);
     }
 
     play(move) {
@@ -558,8 +562,34 @@ const run = setupRunScreen({
         inCampaignFight = true;
         showScreen(gameScreen);
     },
-    onAbandon: () => showScreen(titleScreen),
+    onExit: () => showScreen(titleScreen),
 });
+
+// When a campaign fight ends, its result goes into the run at once (so leaving
+// can't undo it), and a dialog over the final position says what happens next.
+// Closing it goes back to the run. You play white.
+const resultDialog = document.getElementById('fight-result');
+function resultText(result, status, lastFight) {
+    if (result === 'won' && lastFight) return ['Victory', 'That was the last fight. The run is complete.', 'Continue'];
+    if (result === 'won') return ['Victory', 'Choose a piece to add to your army.', 'Choose a reward'];
+    if (result === 'draw') return ['Draw', 'Nobody won, so the fight will be played again.', 'Back to formation'];
+    const how = status.result === 'no-moves' ? 'You had no moves left' : 'Your ruler was captured';
+    return ['Defeat', `${how}, and the run ends here.`, 'Continue'];
+}
+ui.onGameEnd = status => {
+    if (!inCampaignFight) return;
+    inCampaignFight = false;
+    const result = status.winner === WHITE ? 'won' : status.winner === null ? 'draw' : 'lost';
+    const lastFight = run.isLastFight();
+    run.finish(result);
+    const [heading, text, button] = resultText(result, status, lastFight);
+    document.getElementById('result-heading').textContent = heading;
+    document.getElementById('result-text').textContent = text;
+    document.getElementById('result-continue').textContent = button;
+    resultDialog.showModal();
+};
+document.getElementById('result-continue').onclick = () => resultDialog.close();
+resultDialog.addEventListener('close', () => showScreen(runScreen));
 function openCampaign() {
     if (run.hasRun()) {
         run.resume();

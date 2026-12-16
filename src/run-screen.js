@@ -1,25 +1,33 @@
-// The campaign run's screen between fights: your formation against the next
-// enemy, which you can rearrange before starting the fight. The run is saved after
-// every change, so leaving and coming back continues it.
+// The campaign run's screen between fights. What it shows depends on the run's stage:
+//   formation   your formation against the next enemy; rearrange it, then Fight
+//   reward      the cards offered after a win; pick one
+//   place       your formation; click an empty square to put the new piece there
+//   won / lost  how the run ended
+// The run is saved after every change, so leaving and coming back continues it.
 
-import { WHITE } from './engine.js';
+import { WHITE, PIECE_VALUES } from './engine.js';
 import { RULER_INFO } from './rulers.js';
 import { SYMBOLS } from './pieces.js';
 import { squareName } from './notation.js';
 import {
     newRun, isValidRun, currentFight, fightCount, fightPieces, fightSetup, isFormationSquare,
-    movePiece, startFight, abandonFight,
+    movePiece, startFight, abandonFight, finishFight, chooseCard, placePiece,
 } from './campaign.js';
 
+const capitalize = text => text[0].toUpperCase() + text.slice(1);
+
 // element: the screen's section. load/save/clear: the stored run.
-// onFight({ settings, start }): play the fight. onAbandon(): the run was given up.
-// confirm({ title, text, yes, no }): asks a question, resolves to true or false.
-export function setupRunScreen({ element, load, save, clear, onFight, onAbandon, confirm }) {
+// onFight({ settings, start }): play the fight. onExit(): the run was given up or is
+// over, and the screen should be left. confirm({ title, text, yes, no }): asks a
+// question, resolves to true or false.
+export function setupRunScreen({ element, load, save, clear, onFight, onExit, confirm }) {
     const board = element.querySelector('.run-board');
     const step = element.querySelector('.run-step');
     const title = element.querySelector('.run-title');
     const note = element.querySelector('.run-note');
+    const cards = element.querySelector('.run-cards');
     const fightButton = element.querySelector('.run-fight');
+    const finishButton = element.querySelector('.run-finish');
     const abandonButton = element.querySelector('.run-abandon');
 
     let run = null;
@@ -31,11 +39,16 @@ export function setupRunScreen({ element, load, save, clear, onFight, onAbandon,
         render();
     }
 
+    const occupied = square => run.army.some(piece => piece.square === square);
+
     function handleClick(square) {
+        if (run.stage === 'place') {
+            update(placePiece(run, square));
+            return;
+        }
         if (run.stage !== 'formation') return;
-        const mine = run.army.some(piece => piece.square === square);
         if (selected === null) {
-            if (mine) selected = square;
+            if (occupied(square)) selected = square;
         } else if (selected === square) {
             selected = null;
         } else if (isFormationSquare(square)) {
@@ -49,16 +62,19 @@ export function setupRunScreen({ element, load, save, clear, onFight, onAbandon,
         render();
     }
 
+    // Before a fight the enemy army is shown too; otherwise only yours.
     function renderBoard() {
         board.innerHTML = '';
-        const pieces = fightPieces(run);
+        const withEnemy = run.stage === 'formation';
+        const pieces = fightPieces(run).filter(piece => withEnemy || piece.color === WHITE);
         const enemyRuler = currentFight(run).enemy.ruler;
+        const editing = run.stage === 'formation' || run.stage === 'place';
         for (let r = 0; r < 8; r++) {
             for (let c = 0; c < 8; c++) {
                 const square = squareName({ r, c });
                 const tile = document.createElement('div');
                 tile.className = `tile ${(r + c) % 2 === 1 ? 'dark-tile' : 'light-tile'}`;
-                if (isFormationSquare(square)) tile.classList.add('formation-square');
+                if (editing && isFormationSquare(square)) tile.classList.add('formation-square');
                 const piece = pieces.find(p => p.r === r && p.c === c);
                 if (piece) {
                     tile.textContent = SYMBOLS[`${piece.color}-${piece.type}`];
@@ -68,29 +84,82 @@ export function setupRunScreen({ element, load, save, clear, onFight, onAbandon,
                     }
                 }
                 if (square === selected) tile.classList.add('selected');
-                if (selected !== null && isFormationSquare(square) && square !== selected) {
-                    tile.classList.add('highlight');
-                }
+                const target = run.stage === 'place'
+                    ? isFormationSquare(square) && !occupied(square)
+                    : selected !== null && isFormationSquare(square) && square !== selected;
+                if (target) tile.classList.add('highlight');
+                if (!editing) tile.classList.add('still');
                 tile.onclick = () => handleClick(square);
                 board.appendChild(tile);
             }
         }
     }
 
-    function render() {
+    function renderCards() {
+        cards.innerHTML = '';
+        cards.hidden = run.stage !== 'reward';
+        if (cards.hidden) return;
+        run.offer.forEach((type, index) => {
+            const card = document.createElement('button');
+            card.className = 'reward-card';
+            card.innerHTML = '<span class="reward-art white-piece"></span><span class="reward-name"></span><span class="reward-value"></span>';
+            card.querySelector('.reward-art').textContent = SYMBOLS[`white-${type}`];
+            card.querySelector('.reward-name').textContent = capitalize(type);
+            card.querySelector('.reward-value').textContent = `${PIECE_VALUES[type]} point${PIECE_VALUES[type] === 1 ? '' : 's'}`;
+            card.onclick = () => update(chooseCard(run, index));
+            cards.appendChild(card);
+        });
+    }
+
+    function renderText() {
         const fight = currentFight(run);
-        step.textContent = `Fight ${run.fight + 1} of ${fightCount()}`;
-        title.textContent = `${fight.name}`;
-        title.style.setProperty('--accent', RULER_INFO[fight.enemy.ruler].accent);
-        note.textContent = `Against a ${RULER_INFO[fight.enemy.ruler].name}. `
-            + 'Rearrange your army on your first two ranks: click a piece, then a square.';
+        const ruler = RULER_INFO[run.ruler];
+        const enemy = RULER_INFO[fight.enemy.ruler];
+        title.style.removeProperty('--accent');
+        const set = (stepText, titleText, noteText) => {
+            step.textContent = stepText;
+            title.textContent = titleText;
+            note.textContent = noteText;
+        };
+        if (run.stage === 'formation') {
+            set(`Fight ${run.fight + 1} of ${fightCount()}`, fight.name,
+                `Against a ${enemy.name}. Rearrange your army on your first two ranks: click a piece, then a square.`);
+            title.style.setProperty('--accent', enemy.accent);
+        } else if (run.stage === 'reward') {
+            set(`Fight ${run.fight + 1} of ${fightCount()} won`, 'Choose a reward', 'Pick one piece to add to your army.');
+        } else if (run.stage === 'place') {
+            set(`Fight ${run.fight + 1} of ${fightCount()} won`, `Place your ${run.placing}`,
+                'Click an empty square on your first two ranks.');
+        } else if (run.stage === 'won') {
+            set('Run complete', 'Victory', `The ${ruler.name} won all ${fightCount()} fights.`);
+            title.style.setProperty('--accent', ruler.accent);
+        } else if (run.stage === 'lost') {
+            set('Run over', 'Defeat', `The ${ruler.name} fell in fight ${run.fight + 1} of ${fightCount()}: ${fight.name}.`);
+        }
+    }
+
+    function render() {
+        element.dataset.stage = run.stage;
+        renderText();
         renderBoard();
+        renderCards();
+        const over = run.stage === 'won' || run.stage === 'lost';
+        fightButton.hidden = run.stage !== 'formation';
+        finishButton.hidden = !over;
+        abandonButton.hidden = over;
     }
 
     fightButton.onclick = () => {
         selected = null;
         update(startFight(run));
         onFight(fightSetup(run));
+    };
+
+    // A finished run is cleared, and its screen left.
+    finishButton.onclick = () => {
+        run = null;
+        clear();
+        onExit();
     };
 
     abandonButton.onclick = async () => {
@@ -103,7 +172,7 @@ export function setupRunScreen({ element, load, save, clear, onFight, onAbandon,
         if (!sure) return;
         run = null;
         clear();
-        onAbandon();
+        onExit();
     };
 
     return {
@@ -119,6 +188,13 @@ export function setupRunScreen({ element, load, save, clear, onFight, onAbandon,
         resume() {
             selected = null;
             update(abandonFight(load()));
+        },
+
+        isLastFight: () => run.fight === fightCount() - 1,
+
+        // The fight on screen ended: 'won', 'lost' or 'draw'.
+        finish(result) {
+            update(finishFight(run, result));
         },
     };
 }
