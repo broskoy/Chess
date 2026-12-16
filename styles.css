@@ -450,6 +450,7 @@ body {
 }
 .ruler-card.locked { opacity: 0.4; cursor: default; }
 
+#difficulty { width: min(360px, 85vw); margin-top: -24px; }
 #start-text {
     margin: 0;
     color: #ddd;

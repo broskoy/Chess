@@ -124,13 +124,14 @@ export function setupRunScreen({ element, load, save, clear, onFight, onExit, co
             title.textContent = titleText;
             note.textContent = noteText;
         };
+        const level = capitalize(run.difficulty ?? 'medium');
         if (run.stage === 'formation') {
             const danger = !isRulerSafe(run)
                 ? 'Your ruler stands where the enemy can capture it on its first move. Move it to start.'
                 : attackedSquares(run).length > 0
                     ? 'The enemy moves first: red squares are attacked.'
                     : 'The enemy moves first.';
-            set(`Fight ${run.fight + 1} of ${fightCount()}`, fight.name,
+            set(`Fight ${run.fight + 1} of ${fightCount()} · ${level}`, fight.name,
                 `Against a ${enemy.name}. Click a piece, then a square on your first two ranks, to rearrange your army. ${danger}`);
             title.style.setProperty('--accent', enemy.accent);
         } else if (run.stage === 'reward') {
@@ -139,10 +140,10 @@ export function setupRunScreen({ element, load, save, clear, onFight, onExit, co
             set(`Fight ${run.fight + 1} of ${fightCount()} won`, `Place your ${run.placing}`,
                 'Click an empty square on your first two ranks.');
         } else if (run.stage === 'won') {
-            set('Run complete', 'Victory', `The ${ruler.name} won all ${fightCount()} fights.`);
+            set(`Run complete · ${level}`, 'Victory', `The ${ruler.name} won all ${fightCount()} fights.`);
             title.style.setProperty('--accent', ruler.accent);
         } else if (run.stage === 'lost') {
-            set('Run over', 'Defeat', `The ${ruler.name} fell in fight ${run.fight + 1} of ${fightCount()}: ${fight.name}.`);
+            set(`Run over · ${level}`, 'Defeat', `The ${ruler.name} fell in fight ${run.fight + 1} of ${fightCount()}: ${fight.name}.`);
         }
     }
 
@@ -188,9 +189,9 @@ export function setupRunScreen({ element, load, save, clear, onFight, onExit, co
         // Whether there's a run to continue.
         hasRun: () => isValidRun(load()),
 
-        start(ruler) {
+        start(ruler, difficulty) {
             selected = null;
-            update(newRun(ruler));
+            update(newRun(ruler, difficulty));
         },
 
         // Continues the stored run. A fight that was left unfinished starts over.

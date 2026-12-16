@@ -14,6 +14,7 @@
 import { createCustomState, isSquareAttacked, DEFAULT_SETTINGS, WHITE, BLACK } from './engine.js';
 import { parsePlacedPiece, parseSquare, squareName } from './notation.js';
 import { STARTING_ARMY, FIGHTS, CARD_WEIGHTS, CARDS_OFFERED } from './content/campaign.js';
+import { BOT_LEVELS } from './bot.js';
 
 export const RUN_VERSION = 1;
 
@@ -23,10 +24,14 @@ export function isFormationSquare(square) {
     return r === 6 || r === 7;
 }
 
-export function newRun(ruler) {
+export const DIFFICULTIES = ['easy', 'medium', 'hard'];
+
+// difficulty: how well the enemy bots play (see BOT_LEVELS); chosen for the whole run.
+export function newRun(ruler, difficulty = 'medium') {
     return {
         version: RUN_VERSION,
         ruler,
+        difficulty,
         // Your army and its formation: each piece and the square it starts fights on.
         army: STARTING_ARMY.map(text => {
             const { type, r, c } = parsePlacedPiece(text, WHITE);
@@ -61,13 +66,15 @@ export function fightPieces(run) {
 }
 
 // The rules for the current fight, the position it starts from, and how well the
-// enemy plays (options for the bot's search). The enemy moves first: it reacts to
-// your formation, so a piece left where it's attacked is at risk.
+// enemy plays (options for the bot's search): the fight sets how far it looks
+// ahead, the run's difficulty how many mistakes it makes. The enemy moves first:
+// it reacts to your formation, so a piece left where it's attacked is at risk.
 export function fightSetup(run) {
     const fight = currentFight(run);
     const settings = { ...DEFAULT_SETTINGS, whiteRuler: run.ruler, blackRuler: fight.enemy.ruler };
     const start = createCustomState(fightPieces(run), settings, { turn: BLACK });
-    return { settings, start, bot: fight.bot ?? {} };
+    const level = BOT_LEVELS[run.difficulty] ?? BOT_LEVELS.medium;
+    return { settings, start, bot: { ...fight.bot, ...level } };
 }
 
 // The squares of your first two ranks the enemy attacks at the start of the fight,

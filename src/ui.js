@@ -604,13 +604,34 @@ function openCampaign() {
 document.getElementById('campaign').onclick = openCampaign;
 document.getElementById('run-back').onclick = () => showScreen(titleScreen);
 
+// The difficulty for a new run (how well the enemy bots play), remembered for next time.
+const DIFFICULTY_KEY = 'chess-difficulty';
+let difficulty = loadStored(DIFFICULTY_KEY, 'medium');
+const difficultyButtons = [...document.querySelectorAll('#difficulty button')];
+function showDifficulty() {
+    for (const button of difficultyButtons) {
+        const on = button.dataset.level === difficulty;
+        button.classList.toggle('current', on);
+        button.setAttribute('aria-checked', String(on));
+    }
+}
+for (const button of difficultyButtons) {
+    button.onclick = () => {
+        difficulty = button.dataset.level;
+        saveStored(DIFFICULTY_KEY, difficulty);
+        showDifficulty();
+    };
+}
+if (!difficultyButtons.some(button => button.dataset.level === difficulty)) difficulty = 'medium';
+showDifficulty();
+
 // The player is white; the run decides the opponents.
 setupMenu({
     cardsElement: document.getElementById('ruler-cards'),
     startText: document.getElementById('start-text'),
     startName: document.getElementById('start-name'),
     onStart(ruler) {
-        run.start(ruler);
+        run.start(ruler, difficulty);
         showScreen(runScreen);
     },
 });

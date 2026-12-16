@@ -113,3 +113,15 @@ test('squares the enemy attacks at the start are reported, and the ruler may not
     assert.ok(isRulerSafe(run));
     assert.equal(startFight(run).stage, 'fight');
 });
+
+test('the difficulty sets the enemy bot\'s mistakes, the fight how far it looks', () => {
+    const hard = fightSetup(newRun('king', 'hard')).bot;
+    assert.equal(hard.maxDepth, 1);
+    assert.equal(hard.mistakes, undefined);
+    const easy = fightSetup(newRun('king', 'easy')).bot;
+    assert.equal(easy.maxDepth, 1);
+    assert.ok(easy.mistakes.margin > 0);
+    // Runs saved before difficulties existed play at medium.
+    const { difficulty, ...old } = newRun('king');
+    assert.deepEqual(fightSetup(old).bot, fightSetup(newRun('king', 'medium')).bot);
+});
