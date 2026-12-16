@@ -28,7 +28,7 @@ Chess, but each side's king is a **ruler** with a special power. Choose **Campai
         id: 'around-the-board',
         title: 'Around the board',
         guide: `
-- **The players' columns** are left of the board: your opponent's at the top, yours at the bottom. Each has the ruler's icon in the corner, the **gray box** with total material on the board (pawn ${V.pawn}, knight ${V.knight}, bishop ${V.bishop}, rook ${V.rook}, queen ${V.queen}), and the ruler's power box (for example, the Necromancer's grave). The Alchemist's conversion buttons appear beside yours.
+- **The players' columns** are left of the board: your opponent's at the top, yours at the bottom. Each has the ruler's icon in the corner, the **gray box** with total material on the board (pawn ${V.pawn}, knight ${V.knight}, bishop ${V.bishop}, rook ${V.rook}, queen ${V.queen}), and the ruler's power box (for example, the Necromancer's grave). An Alchemist's conversion buttons sit beside yours.
 - **The bar on the right** has the main menu, settings, restart and undo buttons. Settings (or Esc) pauses the game. **The light** in the middle slides toward whoever's turn it is, and takes their color. When the game ends, it stays with the winner.
 `,
     },

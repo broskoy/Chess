@@ -64,7 +64,7 @@ Turns pieces into other pieces using a budget of points.
 - **Swapping** between equal pieces is free, but still uses your turn.
 - **Budget** is shown in the blue box in your column. You usually start with 0.
 - **New pawns** can only be made in your own half of the board.
-- **Conversion buttons** appear beside your column when you select one of your pieces. Greyed options aren't allowed right now, hover over one to see why.
+- **Conversion buttons** sit beside your column and light up when you select one of your pieces. Greyed options aren't allowed right now, hover over one to see why.
 
 **Tips for playing the Alchemist**
 

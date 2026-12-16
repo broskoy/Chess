@@ -1,12 +1,12 @@
 # Chess with Rulers — Plan
 
-A single-player chess game against a bot, where each side's king is a ruler with a special ability. The first two rulers are the **Necromancer**, who raises the most recent dead piece, and the **Alchemist**, who converts pieces using a budget.
+A single-player chess game against a bot, where each side's king is a ruler with a special ability. The first two rulers are the **Necromancer**, who raises the last enemy piece it captured, and the **Alchemist**, who converts pieces using a budget. The main mode is a run-based campaign.
 
 ## Direction
 
 - **Rulers replace the king.** A ruler moves and is captured like a king, and capturing it wins. Each ruler adds one ability, used instead of a normal move.
-- **Bot only.** You play against the bot, eventually over **multiple rounds** with different rulers and armies.
-- **Fun over fairness.** Rulers should be balanced against each other to a certain degree. Since it's single player, what matters is that rounds feel beatable but tense, which is tuned with the bot's strength, its ruler and its army.
+- **Bot only.** You play against the bot, in a campaign of fights with different rulers and armies (see [Campaign](#campaign-draft)).
+- **Fun over fairness.** Rulers should be balanced against each other to a certain degree. Since it's single player, what matters is that fights feel beatable but tense, which is tuned with the bot's strength, its ruler and its army.
 - **Asymmetric playstyles.** The Necromancer generates value over time, so it plays defensively to grow its army. The Alchemist can start with a larger budget and rush. Gameplay should favor these interactions to not repeat the same strategy.
 
 ### Why not drops anymore
@@ -14,44 +14,27 @@ The first version let you drop captured pieces back onto the board (like shogi /
 
 ## Rulers
 
+How each ruler works, from the player's side, is its page in the Guide ([src/content/rulers.js](src/content/rulers.js)), along with tips. This section keeps the design: why the rules are what they are, and what play-testing found.
+
 ### Necromancer
-- The **grave** is the square where the **last piece the Necromancer captured** died. It holds that piece, and the Necromancer's next capture replaces it.
-- **Resurrect:** the Necromancer spends their turn to raise the piece in the grave, on the grave's square, **in the Necromancer's color**.
-- **Only enemy pieces can be raised, and the Necromancer's own deaths don't touch the grave.** The opponent's captures can't change it.
+- **Only enemy pieces can be raised, and the Necromancer's own deaths don't touch the grave.**
   - Why only enemy pieces: raising your own rewarded throwing strong pieces into danger, and reviving your own bishop with check felt more annoying than interesting.
   - Why own deaths don't count: originally the grave held the last death from either side, but in play the ability was rarely usable. The opponent could replace the grave with any capture, and an ordinary exchange replaced it straight away. Now a recapture leaves the enemy piece standing on the grave, tied down.
-- The grave square must be **empty**. Right after a capture, the capturing piece stands on the grave and blocks it. The grave opens only once that piece moves away. This keeps the ability tame for now.
-- Range: anywhere on the board (the grave's location is the only constraint).
-- **Tactics this creates:**
-  - The capturer can stay on the grave to block it, or step off and allow a resurrection.
-  - The grave is usually on a contested square, so a raised piece may be captured again straight away. Keeping a threat on the grave is a defence.
-  - **Bait:** while the opponent's queen is in the grave, a greedy capture by the Necromancer replaces it with a lesser piece. The Necromancer must weigh the material in front of them against the piece they could raise.
-  - With two Necromancers, each has their own grave. After an exchange they can share a square, and whoever gets a turn first once it's empty raises their piece.
-- **The real value is the lock, not the material** (found in play-testing):
-  - A grave holding a strong enemy piece is a standing threat. An opponent's piece on the grave is effectively **pinned** there: if it moves, the dead piece rises.
-  - The Necromancer's own piece on the grave becomes a **trigger**: it can step off with a threat of its own (attack, check), leaving the opponent two problems at once, like a discovered attack.
-  - Ways out exist (cover the square, step off when the raise wouldn't hurt), but each costs a move or a commitment.
-  - So the Necromancer converts material into **time and tension**. It's stronger in slow positions than in races, which fits its defensive identity.
-  - It gets **stronger later in the game**: with fewer pieces left, locking one of two major pieces stings more. A full test game was close.
-  - No cheesy tactics found so far, and positions are harder to calculate for both sides, in a good way.
-- Watch in play-testing: a dead queen now stays a threat until the Necromancer captures something else, so this could turn out too strong. If it does, a possible limit is the grave expiring after some turns.
+- **The grave must be empty**, so right after a capture it's blocked by the capturer. This keeps the ability tame for now.
+- With two Necromancers, each has their own grave. After an exchange they can share a square, and whoever gets a turn first once it's empty raises their piece.
+- **The real value is the lock, not the material** (found in play-testing). A strong enemy piece in the grave pins whatever stands on it, and the Necromancer's own piece there is a trigger, like a discovered attack (the guide's tips cover how to play it and against it). So the Necromancer converts material into **time and tension**: stronger in slow positions than in races, and stronger later in the game, which fits its defensive identity. A full test game was close, no cheesy tactics were found, and positions are harder to calculate for both sides, in a good way.
+- Watch in play-testing: a dead queen stays a threat until the Necromancer captures something else, so this could turn out too strong. If it does, a possible limit is the grave expiring after some turns.
 - Rejected buff: **two graves** holding the last two deaths. After an exchange both would sit on one square, which needs an extra rule for which piece rises, and denial would just take two captures.
 - For the bot: an evaluation that only counts material will misjudge the Necromancer. It needs to value a strong enemy piece in a grave that can open, and treat a piece standing on that grave as less free than it looks.
 
 ### Alchemist
-- **Convert:** the Alchemist spends their turn to turn one of their pieces into another type (pawn, knight, bishop, rook or queen). The ruler can't be converted, and nothing can become a ruler.
-- Has a **budget** of points, using the piece values (pawn 1, knight 3, bishop 3, rook 5, queen 9):
-  - **Downgrading** a piece earns the difference (rook → knight: +2).
-  - **Upgrading** a piece costs the difference (pawn → bishop: −2). You can't spend more than you have.
-  - **Equal-value swaps** (knight ↔ bishop) are free, but still cost the turn.
-  - Points come **only from downgrading**: nothing from captures or time.
+- Costs use the piece values from the engine (`PIECE_VALUES`). Points come **only from downgrading**: nothing from captures or time. Nothing can become a ruler.
 - **Queens are allowed.** Bigger isn't automatically better: two rooks that protect each other often beat a queen, and a starting budget of 0 makes a queen expensive (pawn → queen costs 8).
 - **New pawns only in your own half** (ranks 1–4 for white, 5–8 for black). A pawn made by alchemy hasn't marched anywhere. This also blocks two exploits:
   - Creating a pawn next to promotion that promotes straight away.
   - A points farm: rook on the 7th → pawn (+4), promote back to a rook, repeat.
-- **Starting budget** is a setting (default 0, applies to new games). It's the main tuning lever: a bigger budget suits the Alchemist's rushing playstyle against the slower Necromancer.
+- **Starting budget** is a setting (`alchemistBudget`, default 0; the sandbox sets it). It was meant as the main tuning lever, with a bigger budget for rushing, but self-play found the Alchemist the strongest ruler already at 0 (see Phase 4).
 - Known shortcut, accepted for now: a pawn about to promote can become a rook for free, then a queen for 4 points (queen promotion for 4 points and an extra turn). Watch it in play-testing.
-- The same point values can define **army budgets**, allowing different starting setups per round.
 
 ## Base rules
 
@@ -60,7 +43,6 @@ These carry over from standard chess, with a few deliberate changes.
 ### King capture
 - The ruler can be captured, and **capturing it wins the game**. Moves that leave your ruler attacked are allowed, so mistakes are punished rather than prevented.
 - Checkmate still works in practice: every move loses the ruler next turn. Stalemate becomes a loss, since you have to move into capture.
-- The ruler is highlighted when attacked, and a sound plays.
 - The engine setting `kingCapture` (on, not exposed in the game) switches back to standard check rules. The tests use it.
 
 ### No pawn double step
@@ -119,10 +101,10 @@ A run-based campaign: pick a ruler, descend, collect pieces and upgrades along t
 - **What happens when a run ends** (in victory or not)? Loot brought back to the surface could feed the faction's unlocks.
 - **Run length:** how many layers, and how big each layer's chessboard map is (and how many supplies a layer allows).
 - **Naming:** the playable leader is a representative, not always a monarch. "Ruler" can stay as the rules term for the piece whose capture loses.
-- Does the player always play white? (Rivals and natives might start differently anyway.)
+- Does the player always play white? For now yes, with the enemy moving first (see Phase 5). Rivals and natives might start differently anyway.
 
 ### Build order
-1. A straight run without a map: pick a ruler, 3–4 small fights of rising difficulty, a card pick after each win, and a setup step to place new pieces. Test whether carrying the army over is fun, and how long a run takes.
+1. (Done, see Phase 5.) A straight run without a map: pick a ruler, 3–4 small fights of rising difficulty, a card pick after each win, and a setup step to place new pieces. Test whether carrying the army over is fun, and how long a run takes.
 2. Challenges (survive N turns) and one native faction with a board rule.
 3. The chessboard map with supplies, and the other kinds of encounters.
 
@@ -131,8 +113,8 @@ A run-based campaign: pick a ruler, descend, collect pieces and upgrades along t
 - **Necromancer:**
   - A raised piece comes back as the type that died, so a promoted rook rises as a rook. If it should rise as a pawn instead, pieces would need to remember that they were promoted (removed for now, since nothing used it).
   - Can a resurrection capture or give check? (It can't capture, since the square must be empty; giving check is allowed for now.)
-- **Alchemist:** what the right starting budget is; whether the promote-then-upgrade shortcut is too strong.
-- **Rounds:** how many, what changes between them (bot ruler, army budget, bot strength), and what the player keeps between rounds.
+- **Alchemist:** whether the promote-then-upgrade shortcut is too strong.
+- **Pawns:** they're still the most problematic piece. A rework could end the promotion dilemma (see Base rules).
 
 ## Scope
 
@@ -159,7 +141,7 @@ A run-based campaign: pick a ruler, descend, collect pieces and upgrades along t
 
 ### Phase 3 — Alchemist
 - [x] Budget in the game state, conversion moves (`{ type: 'convert', at, into }`)
-- [x] UI: conversion buttons for all five types in the player's row, always visible; greyed out without prices until a piece is selected, then priced and lit up where allowed. Blue budget squircle in the player's row; conversion sound. The starting budget is an engine setting (`alchemistBudget`, default 0), not in the game's UI yet
+- [x] UI: conversion buttons for all five types beside the player's column, always visible; greyed out without prices until a piece is selected, then priced and lit up where allowed. Blue budget squircle in the player's column; conversion sound. The starting budget is an engine setting (`alchemistBudget`, default 0), set in the sandbox
 - [x] Tests
 
 ### Main menu
@@ -171,12 +153,12 @@ A run-based campaign: pick a ruler, descend, collect pieces and upgrades along t
     - The Alchemist's starting points (shown only when a side is an Alchemist)
     - **Continue a copied game:** paste text from the copy button. It's checked as you paste; while it's valid, its rulers and budget are used (shown, but locked) and the game continues from its last position
     - The choices are remembered in the browser. Restart starts the same setup from the beginning
-    - With two players on one screen, the conversion buttons under the board belong to whoever's turn it is, and undo takes back one move. When the bot plays both sides, undo also takes back one move (and the bot plays on); pause with Settings to stop it
+    - With two players on one screen, the conversion buttons belong to whoever's turn it is, and undo takes back one move. When the bot plays both sides, undo also takes back one move (and the bot plays on); pause with Settings to stop it
   - **Settings** opens the settings dialog (below)
   - No Exit button: browsers only let a page close a tab that a script opened, so on the website it couldn't do anything. Worth adding if the game is ever wrapped as a desktop app
   - The home button in the game goes back to the title screen
 - [x] Ruler cards in playing-card proportions (5:7) with placeholder art: King, Necromancer, Alchemist, and a locked "Coming soon" card
-- [x] Hovering (or keyboard-focusing) a card previews it: the card grows and glows in its ruler's color, and its name fades into "Start as the ...". Clicking a card starts the game. On phones a tap starts directly, since there's no hover
+- [x] Hovering (or keyboard-focusing) a card previews it: the card grows and glows in its ruler's color, and its name fades into "Start as the ...". Clicking a card starts the run. On phones a tap starts directly, since there's no hover
 - [x] Picking a card starts a campaign run with that ruler. The name shows "..." while no card is hovered
 - [x] Settings is one dialog over a dimmed screen (like an Android dialog), opened from the title screen and from the gear in the game's side bar (or Esc in the game). Like most games, there's a single settings place that every menu opens, rather than the same controls repeated in several places. Only Sound for now, as an on/off switch
   - It's a dialog rather than a screen so the game stays visible behind it. (Switching screens wouldn't lose the game either: screens are only hidden, and the game stays in memory.)
@@ -198,6 +180,8 @@ Built in steps that are each playable. The bot ([src/bot.js](src/bot.js)) only u
 **What each bot is for.** The campaign's difficulty comes from the run (buffs, restrictions, armies, board rules), not from a maximally strong bot. A strong bot is for balance testing in self-play behind the scenes, and as an "Insane" level in the sandbox for fun. Target around 2000 Elo with classic methods only, no neural networks: transposition table and better move ordering, then pruning (null-move, late-move reductions) and piece-square tables, then tuning the evaluation from self-play results. Each step is measured in self-play against the previous version. Shelved for now.
 
 **Tuning by self-play, not guessing.** Nobody knows yet what an open grave is worth, or whether one pawn per alchemy point is the right weight. [tools/selfplay.mjs](tools/selfplay.mjs) plays bot-against-bot games and reports win rates, so those values and ruler balance can be measured.
+
+These results are from before castling and the pawn double step were removed (2026-12-16), so they need to be measured again.
 
 First results (2026-10-31): 100 games per pair, depth 3, Alchemist budget 0. With this sample each count is only good to about ±10.
 
@@ -237,14 +221,13 @@ See [Campaign (draft)](#campaign-draft) for the premise and plan.
   - **Results:** a dialog over the final position. A win offers **3 piece cards** (different types, weighted: pawn 4, knight 3, bishop 3, rook 2, queen 1); the chosen piece is placed on an empty square of your first two ranks, then the next fight follows. A draw replays the fight. Losing ends the run; winning the fourth fight completes it
   - Not yet: piece ids (not needed while nothing that happens in a fight carries over), upgrades, the map, supplies, challenges, terrain
 - [ ] Play-test and tune: starting army, how fast enemies grow, whether the card choice is a real choice (if it's always "take the rook", cards need more variety)
-- [ ] Army budgets and different starting setups
 
 ### Polish (done so far)
 - [x] Published on GitHub Pages: https://broskoy.github.io/Chess/ (serves `main` as static files; every push updates it)
 - [x] Turn indicator ("stoplight" beside the board): one marker slides to the side to move, changing from white through gray to black. No glow (a glowing black light looked odd). At game end it stays with the winner; on a draw it parks in the middle in gray
 - [x] Sounds (synthesized in the browser, no audio files; on/off switch in Settings, remembered in the browser)
 - [x] Icon buttons: house (main menu), gear (settings), circular arrow (restart), curved arrow (undo). Drawn by hand as inline SVG, so there's no icon license to track
-- Removed the flip board button (not needed once you always play from your own side). The board can still be drawn with black at the bottom, for playing the bot as black later. Auto-flip each turn was tried earlier and felt disorienting.
+- Removed the flip board button (not needed once you always play from your own side). The board is drawn with black at the bottom when you play black in the sandbox. Auto-flip each turn was tried earlier and felt disorienting.
 - Removed the Rules panel (it changed rules mid-game; the menu picks rulers now). Rule settings aren't saved in the browser anymore, only the sound preference is.
 - [x] No status line: the turn light, the red ruler square and the grave glow already show what it said
 - [x] **Landscape only.** The game is laid out sideways: the players' columns, the board and the side bar in one row, so the board can take the window's height (squares up to 80px). Asked around, most people don't mind a mandatory orientation, and one layout done well beats two done halfway
@@ -255,7 +238,7 @@ See [Campaign (draft)](#campaign-draft) for the premise and plan.
   - Later: a web app manifest with `"orientation": "landscape"` and fullscreen, so a game added to the home screen opens sideways without the browser's bars
 - [x] Resurrect sound
 - [x] Last move highlighted on the board (for a resurrection, the square where the piece rose)
-- [x] Players' columns left of the board (they used to be rows above and below it, which took height that landscape doesn't have): the opponent's at the top, yours at the bottom, each with the ruler icon (placeholder art in the ruler's color) in the corner, material, and the ruler ability box toward the middle. For the Alchemist, the five conversion buttons appear in an outer column beside yours
+- [x] Players' columns left of the board (they used to be rows above and below it, which took height that landscape doesn't have): the opponent's at the top, yours at the bottom, each with the ruler icon (placeholder art in the ruler's color) in the corner, material, and the ruler ability box toward the middle. For the Alchemist, the five conversion buttons sit in an outer column beside yours
   - Material: total piece values on the board per side (pawn 1, knight 3, bishop 3, rook 5, queen 9), so players don't have to recount after raises and conversions
   - Necromancer box: the grave's enemy piece in the Necromancer's color; faded while blocked, glowing when it can be raised (click to raise); empty when there's nothing to raise
   - A plain King has no ability box

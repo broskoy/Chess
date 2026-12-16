@@ -359,7 +359,7 @@ class ChessUI {
         this.elements.turnMarker.className = `${position} ${color ?? 'draw'}`;
     }
 
-    // The Alchemist's conversion buttons, shown in the bottom row. They belong to the
+    // The Alchemist's conversion buttons, beside the bottom player's column. They belong to the
     // bottom player, except when two players share the screen: then they belong to
     // whoever's turn it is. They stay greyed out without prices until one of that
     // player's pieces is selected; then each shows its price and lights up if allowed.
