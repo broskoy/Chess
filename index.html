@@ -115,58 +115,66 @@
         </div>
     </section>
 
+    <!-- Phones in portrait: the game is played sideways -->
+    <div id="rotate">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18.5h2"/></svg>
+        <p>Turn your phone sideways to play</p>
+    </div>
+
+    <!-- The game, laid out for landscape: the players' columns, the board, the side bar -->
     <section id="game" hidden>
-        <!-- Each player's row: ruler icon, material, ruler ability (grave or alchemy points).
-             The player at the bottom also gets the Alchemist's conversion buttons. -->
-        <div id="player-top" class="player-row">
-            <span id="icon-top" class="slot ruler-icon"></span>
-            <span id="material-top" class="slot material"></span>
-            <span id="ability-top" class="slot ability"></span>
-        </div>
-        <div id="board-area">
-            <div id="board"></div>
-            <!-- General controls, the turn light, and slots for items later -->
-            <div id="side-bar">
-                <div id="game-buttons">
-                    <!-- Icons are drawn here (24 × 24 grid, stroked in the button's text color) -->
-                    <button id="to-menu" class="icon-button" title="Main menu" aria-label="Main menu">
-                        <svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>
-                    </button>
-                    <button id="open-game-settings" class="icon-button" title="Settings (Esc)" aria-label="Settings">
-                        <svg viewBox="0 0 24 24"><path d="M18.99 10.26 L21.51 10.66 L21.51 13.34 L18.99 13.74 L18.17 15.71 L19.67 17.78 L17.78 19.67 L15.71 18.17 L13.74 18.99 L13.34 21.51 L10.66 21.51 L10.26 18.99 L8.29 18.17 L6.22 19.67 L4.33 17.78 L5.83 15.71 L5.01 13.74 L2.49 13.34 L2.49 10.66 L5.01 10.26 L5.83 8.29 L4.33 6.22 L6.22 4.33 L8.29 5.83 L10.26 5.01 L10.66 2.49 L13.34 2.49 L13.74 5.01 L15.71 5.83 L17.78 4.33 L19.67 6.22 L18.17 8.29Z"/><circle cx="12" cy="12" r="3"/></svg>
-                    </button>
-                    <button id="restart" class="icon-button" title="Restart" aria-label="Restart">
-                        <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
-                    </button>
-                    <button id="undo" class="icon-button" title="Undo (Ctrl+Z)" aria-label="Undo">
-                        <svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5"/><path d="M4 10h11a5 5 0 0 1 0 10h-4"/></svg>
-                    </button>
-                </div>
-                <div id="turn-light" title="Side to move">
-                    <span class="socket"></span>
-                    <span class="socket"></span>
-                    <span id="turn-marker"></span>
-                </div>
-                <div id="item-slots">
-                    <!-- A testing tool for now: copies the game so far, to share a position -->
-                    <button id="copy-game" class="icon-button" title="Copy the game so far" aria-label="Copy the game so far">
-                        <svg viewBox="0 0 24 24">
-                            <g class="copy-icon"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></g>
-                            <path class="copied-icon" d="M5 12l5 5L20 7"/>
-                        </svg>
-                    </button>
-                    <span class="slot item-slot" title="Items (coming later)"></span>
-                    <span class="slot item-slot" title="Items (coming later)"></span>
-                    <span class="slot item-slot" title="Items (coming later)"></span>
-                </div>
+        <!-- Each player's column: ruler icon, material, ruler ability (grave or alchemy
+             points). The opponent's is at the top, yours at the bottom, mirrored so the
+             icons sit in the corners. Beside yours, the Alchemist's conversion buttons. -->
+        <div id="players">
+            <div id="player-top" class="player-info">
+                <span id="icon-top" class="slot ruler-icon"></span>
+                <span id="material-top" class="slot material"></span>
+                <span id="ability-top" class="slot ability"></span>
             </div>
-        </div>
-        <div id="player-bottom" class="player-row">
-            <span id="icon-bottom" class="slot ruler-icon"></span>
-            <span id="material-bottom" class="slot material"></span>
-            <span id="ability-bottom" class="slot ability"></span>
+            <div id="player-bottom" class="player-info">
+                <span id="ability-bottom" class="slot ability"></span>
+                <span id="material-bottom" class="slot material"></span>
+                <span id="icon-bottom" class="slot ruler-icon"></span>
+            </div>
             <div id="convert" class="choices" hidden></div>
             <div id="promotion" class="choices" hidden></div>
+        </div>
+        <div id="board"></div>
+        <!-- General controls, the turn light, and slots for items later -->
+        <div id="side-bar">
+            <div id="game-buttons">
+                <!-- Icons are drawn here (24 × 24 grid, stroked in the button's text color) -->
+                <button id="to-menu" class="icon-button" title="Main menu" aria-label="Main menu">
+                    <svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>
+                </button>
+                <button id="open-game-settings" class="icon-button" title="Settings (Esc)" aria-label="Settings">
+                    <svg viewBox="0 0 24 24"><path d="M18.99 10.26 L21.51 10.66 L21.51 13.34 L18.99 13.74 L18.17 15.71 L19.67 17.78 L17.78 19.67 L15.71 18.17 L13.74 18.99 L13.34 21.51 L10.66 21.51 L10.26 18.99 L8.29 18.17 L6.22 19.67 L4.33 17.78 L5.83 15.71 L5.01 13.74 L2.49 13.34 L2.49 10.66 L5.01 10.26 L5.83 8.29 L4.33 6.22 L6.22 4.33 L8.29 5.83 L10.26 5.01 L10.66 2.49 L13.34 2.49 L13.74 5.01 L15.71 5.83 L17.78 4.33 L19.67 6.22 L18.17 8.29Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button id="restart" class="icon-button" title="Restart" aria-label="Restart">
+                    <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+                </button>
+                <button id="undo" class="icon-button" title="Undo (Ctrl+Z)" aria-label="Undo">
+                    <svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5"/><path d="M4 10h11a5 5 0 0 1 0 10h-4"/></svg>
+                </button>
+            </div>
+            <div id="turn-light" title="Side to move">
+                <span class="socket"></span>
+                <span class="socket"></span>
+                <span id="turn-marker"></span>
+            </div>
+            <div id="item-slots">
+                <!-- A testing tool for now: copies the game so far, to share a position -->
+                <button id="copy-game" class="icon-button" title="Copy the game so far" aria-label="Copy the game so far">
+                    <svg viewBox="0 0 24 24">
+                        <g class="copy-icon"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></g>
+                        <path class="copied-icon" d="M5 12l5 5L20 7"/>
+                    </svg>
+                </button>
+                <span class="slot item-slot" title="Items (coming later)"></span>
+                <span class="slot item-slot" title="Items (coming later)"></span>
+                <span class="slot item-slot" title="Items (coming later)"></span>
+            </div>
         </div>
     </section>
 

@@ -520,7 +520,9 @@ function openSettings() {
     if (inGame) ui.pause();
     settingsDialog.showModal();
 }
-settingsDialog.addEventListener('close', () => ui.resume());
+settingsDialog.addEventListener('close', () => {
+    if (!portrait.matches) ui.resume();
+});
 settingsClose.onclick = () => settingsDialog.close();
 document.getElementById('open-settings').onclick = openSettings;
 document.getElementById('open-game-settings').onclick = openSettings;
@@ -663,6 +665,15 @@ document.getElementById('to-menu').onclick = async () => {
     else ui.resume();
 };
 showScreen(titleScreen);
+
+// Phones in portrait are asked to turn sideways (the query matches the one in
+// styles.css). The game pauses until they do, unless a dialog keeps it paused.
+const portrait = matchMedia('(orientation: portrait) and (pointer: coarse) and (max-width: 600px)');
+portrait.addEventListener('change', () => {
+    if (gameScreen.hidden) return;
+    if (portrait.matches) ui.pause();
+    else if (!document.querySelector('dialog[open]')) ui.resume();
+});
 
 // Copies the game so far (rulers and every move) to the clipboard, e.g. to share a
 // position for debugging. The icon turns into a check mark for a moment. If the

@@ -1,42 +1,24 @@
-/* Square size: as large as the window allows, leaving about 170px of height for the
-   player rows above and below the board, and room beside the board for the side bar. */
+/* The game is laid out for landscape: the players' columns, the board and the side
+   bar side by side. The board takes the window's height (less 16px margins), unless
+   the window is too narrow for the three: the whole row is about 12.5 squares wide.
+   On phones, 100dvh is the height left by the browser's address bar. */
 :root {
-    --tile: clamp(40px, min(calc((100vh - 170px) / 8), calc((100vw - 200px) / 8)), 80px);
+    --screen-h: 100vh;
+    --tile: max(24px, min(80px, calc((var(--screen-h) - 32px) / 8), calc((100vw - 64px) / 12.5)));
     --board-width: calc(var(--tile) * 8 + 10px);   /* including the 5px border */
 
-    /* Side bar sizes, all derived from the squircle size (at most 54px). The bar holds
-       4 buttons, the turn light and 4 item slots, which take about 11 squircles of
-       height, so it scales with the board to fit beside it. A squircle is as wide as
-       the turn light's housing (socket + padding + 2 × 2px border). */
-    --slot: min(54px, calc(var(--board-width) / 11.5));
+    /* Squircle size (at most 54px), for the side bar and the players' columns. The side
+       bar holds 4 buttons and 4 item slots in two columns, with the turn light between
+       them: about 7 squircles of height, so it scales with the board to fit beside it.
+       A squircle is as wide as the turn light's housing (socket + padding + 2 × 2px border). */
+    --slot: min(54px, calc(var(--board-width) / 7.5));
     --light-pad: calc(var(--slot) * 0.15);
     --light-gap: calc(var(--slot) * 0.185);
     --socket: calc(var(--slot) - 2 * var(--light-pad) - 4px);
-    --bar-gap: 16px;
-
-    /* Player rows hold up to 8 squircles (icon, material, ability, 5 conversions)
-       and stay within the board's width. */
-    --row-gap: 8px;
-    --row-item: min(54px, calc((var(--board-width) - 7 * var(--row-gap)) / 8));
+    --bar-gap: calc(var(--slot) * 0.3);
 }
-
-/* Narrow screens (phones): the board and side bar are centered together rather than
-   centering the board alone, and the side bar shrinks, so the board can be wider. */
-@media (max-width: 700px) {
-    :root {
-        --bar-gap: 8px;
-        --row-gap: 5px;
-        /* The board, the gap and the side bar (1/11.5 of the board) share the width
-           inside 12px margins: board = (width - 24px - 8px) × 11.5 / 12.5. */
-        --tile: clamp(28px, min(calc((100vh - 170px) / 8),
-            calc(((100vw - 32px) * 0.92 - 10px) / 8)), 80px);
-    }
-    body {
-        box-sizing: border-box;
-        padding: 0 12px;
-    }
-    /* The extra right padding shifts the game left by half the side bar's width. */
-    #game { padding-right: calc(var(--bar-gap) + var(--slot)); }
+@supports (height: 100dvh) {
+    :root { --screen-h: 100dvh; }
 }
 
 /* Phones wait ~300ms after a tap to see if it's a double-tap zoom before sending the
@@ -54,12 +36,19 @@ body {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    min-height: 100vh;
+    min-height: var(--screen-h);
     margin: 0;
     font-family: sans-serif;
 }
 
-#game { display: flex; flex-direction: column; align-items: center; }
+/* The board in the middle, with equal room on both sides, so it stays centered */
+#game {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    column-gap: var(--bar-gap);
+    width: 100%;
+}
 #game[hidden], #menu[hidden], #title[hidden], #guide[hidden], #sandbox[hidden], #run[hidden] { display: none; }
 
 #board {
@@ -100,17 +89,21 @@ body {
     border-radius: 50%;
 }
 
-/* Player rows above and below the board */
-.player-row {
-    display: flex;
-    align-items: center;
-    gap: var(--row-gap);
-    width: var(--board-width);
-    height: var(--row-item);
-    margin: 8px 0;
+/* The players' columns, left of the board and as tall as it: the opponent's at the top,
+   yours at the bottom (beside the board), and the conversion buttons in the outer
+   column, bottom-aligned with yours. */
+#players {
+    justify-self: end;
+    display: grid;
+    grid-template-columns: var(--slot) var(--slot);
+    grid-template-rows: auto 1fr auto;
+    gap: var(--light-gap);
+    height: var(--board-width);
 }
-.player-row .slot { --size: var(--row-item); }
-.choices { display: flex; gap: var(--row-gap); }
+.player-info, .choices { display: flex; flex-direction: column; gap: var(--light-gap); }
+#player-top { grid-area: 1 / 2; }
+#player-bottom { grid-area: 3 / 2; align-self: end; }
+.choices { grid-area: 1 / 1 / 4 / 2; align-self: end; }
 .choices[hidden] { display: none; }
 
 /* A ruler's placeholder art in its color */
@@ -125,10 +118,10 @@ body {
    in points once a piece is selected */
 .choice {
     position: relative;
-    width: var(--row-item);
-    height: var(--row-item);
+    width: var(--slot);
+    height: var(--slot);
     padding: 0;
-    font-size: calc(var(--row-item) * 0.68);
+    font-size: calc(var(--slot) * 0.68);
     line-height: 1;
     background: #EEEED2;
     border: 2px solid transparent;
@@ -141,7 +134,7 @@ body {
     position: absolute;
     right: 8%;
     bottom: 2%;
-    font-size: calc(var(--row-item) * 0.24);
+    font-size: calc(var(--slot) * 0.24);
     font-weight: bold;
     color: #2a5ca6;
     text-shadow: none;
@@ -176,21 +169,22 @@ body {
 #copy-game.copied .copied-icon { display: inline; }
 #copy-game.copied .copy-icon { display: none; }
 
-/* Side bar beside the board, positioned so the board itself stays centered (on wide screens).
-   It spans the board's height: 4 game buttons at the top, the turn light in the middle,
-   and 4 slots for items at the bottom. */
-#board-area { position: relative; }
+/* Side bar right of the board, as tall as it: 4 game buttons at the top and 4 slots
+   for items at the bottom, two by two, and the turn light in the middle. */
 #side-bar {
-    position: absolute;
-    left: calc(100% + var(--bar-gap));
-    top: 0;
-    bottom: 0;
+    justify-self: start;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     align-items: center;
+    height: var(--board-width);
 }
-#game-buttons, #item-slots, #turn-light {
+#game-buttons, #item-slots {
+    display: grid;
+    grid-template-columns: var(--slot) var(--slot);
+    gap: var(--light-gap);
+}
+#turn-light {
     display: flex;
     flex-direction: column;
     gap: var(--light-gap);
@@ -702,4 +696,38 @@ body {
         border-color: #aaa;
         box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
     }
+}
+
+/* Phones in portrait: a screen asking to turn the phone, over everything else. The
+   phone in the icon turns sideways, waits, and turns back. The same query is in ui.js,
+   which pauses the game meanwhile. */
+#rotate { display: none; }
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
+    html { overflow: hidden; }
+    #rotate {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 24px;
+        background: #222;
+    }
+}
+#rotate svg {
+    width: 96px;
+    height: 96px;
+    fill: none;
+    stroke: #ddd;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    animation: turn-sideways 2.4s ease-in-out infinite;
+}
+#rotate p { margin: 0; color: #ddd; font-size: 20px; text-align: center; }
+@keyframes turn-sideways {
+    0%, 20% { transform: rotate(0deg); }
+    45%, 75% { transform: rotate(-90deg); }
+    100% { transform: rotate(0deg); }
 }
