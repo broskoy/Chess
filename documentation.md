@@ -262,8 +262,10 @@ See [Campaign (draft)](#campaign-draft) for the premise and plan.
   - Alchemist box: budget in blue
 - [x] Side bar right of the board, spanning its height, for general controls: home, settings, restart and undo two by two at the top, the turn light in the middle, and 4 empty slots for items two by two at the bottom (symmetric, so the light sits in the middle). Its squircles scale with the board so it always fits beside it; two columns keep them big enough to tap on a phone
 - [x] Copy game button (testing tool, in the first item slot for now): copies the game so far in the PGN-like format of [src/notation.js](src/notation.js) — headers with the rulers and rules, then coordinate moves (`e2e4`, `N@d5` for a resurrection, `d4=B` for a conversion). Paste it to share a position for debugging
-- [x] Guide: [guide.md](guide.md) shown as a compendium. A list on the left (Basics as text links, rulers as small cards in their colors, pieces as square tiles) and the chosen entry's page on the right, each scrolling on its own. It opens on How to Play the first time, then on the entry you looked at last; Esc or the back arrow return to the title
-  - The instructions live in the compendium itself, as its Basics group, rather than in a separate place. The entries come from guide.md's headings (see [src/guide.js](src/guide.js)), so editing guide.md is all it takes to change the guide, and a new ruler or piece section shows up in the list by itself
+- [x] Guide: a compendium. A list on the left (Basics as text links, rulers as small cards in their colors, pieces as square tiles) and the chosen entry's page on the right, each scrolling on its own. It opens on How to Play the first time, then on the entry you looked at last; Esc or the back arrow return to the title
+  - The instructions live in the compendium itself, as its Basics group, rather than in a separate place
+  - The text lives in the code, next to what it describes: each ruler's page with its name and color in [src/content/rulers.js](src/content/rulers.js), each piece's in [src/content/pieces.js](src/content/pieces.js), and the Basics pages in [src/content/basics.js](src/content/basics.js). A new ruler or piece shows up in the list by itself. Numbers like piece values are filled in from the engine, so the guide can't disagree with the rules. It started as a separate guide.md, but nobody read that as a file (the game is where you read descriptions), and its numbers had to be kept in step with the rules by hand
+  - The text is written in a small part of Markdown (paragraphs, `- ` lists, `**bold**`, `*italics*`; a paragraph that is all bold is a heading), which [src/guide.js](src/guide.js) turns into the page
   - Later: open the guide on the right page from elsewhere, e.g. an info button on each ruler card, or a Guide button in the Settings dialog that opens your ruler's page during a game
 - Later: piece images instead of Unicode, ruler artwork
 
@@ -276,22 +278,21 @@ See [Campaign (draft)](#campaign-draft) for the premise and plan.
 - **Rules engine written from scratch** (no chess.js), so new rules and abilities are easy to add.
 
 ### Files
-- [guide.md](guide.md): the player guide (rules, tips per ruler, and the pieces) for people new to the game. The game shows it as the Guide, so keep it updated as rules change and as play-testing turns up new tips. Its headings are the guide's list: a `##` section without subsections is a Basics entry, and a `##` section with `###` subsections is a group (each ruler's `###` title must match its name in [src/rulers.js](src/rulers.js); a test checks this).
-- [src/guide.js](src/guide.js): the Guide screen. Splits guide.md into entries and renders the small part of Markdown it uses.
+- [src/guide.js](src/guide.js): the Guide screen. Gathers the pages from the content files and renders the small part of Markdown they use. Keep the pages updated as rules change and as play-testing turns up new tips.
 - [src/engine.js](src/engine.js): rules only, no DOM. Runs in the browser and in Node.
 - [src/ui.js](src/ui.js): rendering and input. Keeps a list of every position, which undo uses.
 - [src/sound.js](src/sound.js): sound effects generated with the Web Audio API.
 - [src/menu.js](src/menu.js): the ruler choice screen (ruler cards and start text).
 - [src/sandbox.js](src/sandbox.js): the sandbox setup screen.
+- [src/content/](src/content/): what the game is made of, as data and text. [rulers.js](src/content/rulers.js): each ruler's name, placeholder art, color and guide page, shared by the menu, the game and the guide. [pieces.js](src/content/pieces.js) and [basics.js](src/content/basics.js): the pieces' and Basics guide pages. [campaign.js](src/content/campaign.js): the campaign's army, fights and cards.
 - [src/campaign.js](src/campaign.js): a campaign run's state and the steps that change it (no DOM). Its content (army, fights, cards) is in [src/content/campaign.js](src/content/campaign.js).
 - [src/run-screen.js](src/run-screen.js): the run's screen between fights (formation, rewards, placing, the end).
 - [src/pieces.js](src/pieces.js): how pieces are drawn (Unicode symbols for now).
 - [src/bot.js](src/bot.js): the computer opponent (random, greedy, and the search it plays with).
 - [src/bot-worker.js](src/bot-worker.js): runs the bot's search in a background thread.
 - [src/notation.js](src/notation.js): writing games as text (PGN-like) and replaying them.
-- [src/rulers.js](src/rulers.js): each ruler's name, placeholder art and color, shared by the menu and the game.
 - [test/engine.test.js](test/engine.test.js): engine tests, including perft (counting positions to a fixed depth, the standard check for move generation).
-- [test/bot.test.js](test/bot.test.js), [test/notation.test.js](test/notation.test.js), [test/guide.test.js](test/guide.test.js), [test/campaign.test.js](test/campaign.test.js): bot behavior, writing and replaying games, the guide's structure, and campaign runs.
+- [test/bot.test.js](test/bot.test.js), [test/notation.test.js](test/notation.test.js), [test/guide.test.js](test/guide.test.js), [test/campaign.test.js](test/campaign.test.js): bot behavior, writing and replaying games, the guide's pages, and campaign runs.
 - [tools/replay.mjs](tools/replay.mjs): replays a copied game and shows what the bot thinks.
 - [tools/selfplay.mjs](tools/selfplay.mjs): plays bot-against-bot games and reports win rates.
 

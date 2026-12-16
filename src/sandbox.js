@@ -4,7 +4,7 @@
 // The choices are remembered for next time.
 
 import { DEFAULT_SETTINGS, WHITE, BLACK } from './engine.js';
-import { RULER_INFO } from './rulers.js';
+import { RULER_INFO } from './content/rulers.js';
 import { gameFromText } from './notation.js';
 import { BOT_LEVELS } from './bot.js';
 

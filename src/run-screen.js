@@ -6,7 +6,7 @@
 // The run is saved after every change, so leaving and coming back continues it.
 
 import { WHITE, PIECE_VALUES } from './engine.js';
-import { RULER_INFO } from './rulers.js';
+import { RULER_INFO } from './content/rulers.js';
 import { SYMBOLS } from './pieces.js';
 import { squareName } from './notation.js';
 import {

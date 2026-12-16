@@ -1,0 +1,78 @@
+// The rulers: how each is shown (shared by the menu, the game and the guide), and its
+// page in the guide. The art is a placeholder symbol until there's artwork.
+//
+// Guide text is the small part of Markdown that src/guide.js shows: paragraphs, "- "
+// lists (two more spaces of indent per nesting level, so the text starts at the left
+// margin), **bold**, *italics*. A paragraph that is all bold is a heading.
+
+import { PIECE_VALUES as V } from '../engine.js';
+
+export const RULER_INFO = {
+    king: {
+        name: 'King',
+        art: '♔',
+        accent: '#d9b44a',
+        guide: `
+No special power. A plain chess king, useful for learning the rules or for a normal game.
+`,
+    },
+
+    necromancer: {
+        name: 'Necromancer',
+        art: '☠',
+        accent: '#9677cf',
+        guide: `
+Raises fallen enemies to fight for you.
+
+**How it works**
+
+- The square where **the last piece you captured** died is your **grave** (marked with a purple border). You have one grave, and your next capture moves it.
+- On your turn, instead of moving, you can **raise** the piece in the grave. It comes back on that square, on your side.
+- You can only raise **enemy pieces**. Losing your own pieces doesn't change the grave, and your opponent's captures can't move it.
+- The grave square must be **empty**. Right after your capture, your own piece is standing on the grave, so it's blocked until a piece moves away. If the opponent recaptures, their piece stands on it instead.
+- The purple box in your column shows the piece you could raise. It's faded while the grave is blocked, and glows when you can raise it.
+- When you can raise a piece, the grave's border pulses. Click the grave or your purple box to raise.
+
+**Tips for playing the Necromancer**
+
+- **The threat is worth more than the piece.** If a strong enemy piece is in the grave, whatever stands on that square can't leave without handing it to you. It's effectively pinned there, which ties up the opponent.
+- **Your own piece on the grave is a loaded trigger.** Move it away with a threat of its own (an attack or a check), and the opponent has two problems at once: deal with your threat, or let you raise the piece.
+- **Trades work for you.** After an exchange, the piece that recaptured is standing on your grave. If it moves, you raise what you captured, so it's tied down.
+- **Choose your captures.** Each capture replaces the grave. Taking a pawn while a queen is in there means giving up the queen.
+- **Patience pays.** The Necromancer is better in slow games than in races. It gets stronger as the board empties: locking one of the opponent's last major pieces hurts a lot.
+
+**Tips for playing against the Necromancer**
+
+- **Keep the grave covered.** If a raised piece would just be captured again, raising it isn't a threat. Keep a piece aimed at the grave square and you can move freely.
+- **Use the grave as bait.** While your queen is in the grave, offer the Necromancer something smaller. If they take it, that piece replaces your queen for good.
+- **Step off with care.** Moving your piece off the grave opens it. Do it when the raise wouldn't hurt, or when your move creates a bigger threat.
+`,
+    },
+
+    alchemist: {
+        name: 'Alchemist',
+        art: '⚗',
+        accent: '#3f7bd1',
+        guide: `
+Turns pieces into other pieces using a budget of points.
+
+**How it works**
+
+- **Convert** one of your pieces into another type using a turn. Your ruler can't be converted.
+- **Downgrading** earns the difference. A rook (${V.rook}) becoming a knight (${V.knight}) earns ${V.rook - V.knight} points.
+- **Upgrading** costs the difference. A pawn (${V.pawn}) becoming a bishop (${V.bishop}) costs ${V.bishop - V.pawn} points.
+- **Swapping** between equal pieces is free, but still uses your turn.
+- **Budget** is shown in the blue box in your column. You usually start with 0.
+- **New pawns** can only be made in your own half of the board.
+- **Conversion buttons** appear beside your column when you select one of your pieces. Greyed options aren't allowed right now, hover over one to see why.
+
+**Tips for playing the Alchemist**
+
+- **Fix your worst piece.** A rook stuck behind its pawns earns ${V.rook - V.knight} points as an active knight. Downgrades are how you get going, and they can make your army better, not worse.
+- **More pieces beat bigger pieces.** Two rooks that protect each other are often better than a queen, which can only harass. Don't assume an upgrade is always an improvement.
+- **Switch shapes to fit the position.** A free knight-to-bishop swap can turn a restricted piece into an active one, or put a new attacker on a weak color.
+- **A queen is a hunter.** Since capturing the ruler wins, a queen chasing an exposed ruler can end the game fast. Keep your ruler sheltered when the opponent has one.
+- **A queen is a target.** Against a Necromancer, a freshly made queen is exactly the piece that hurts most when it lands in the enemy's grave.
+`,
+    },
+};

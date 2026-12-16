@@ -8,7 +8,7 @@ import { setupMenu } from './menu.js';
 import { setupGuide } from './guide.js';
 import { setupSandbox } from './sandbox.js';
 import { setupRunScreen } from './run-screen.js';
-import { RULER_INFO } from './rulers.js';
+import { RULER_INFO } from './content/rulers.js';
 import { gameToText } from './notation.js';
 import { SYMBOLS } from './pieces.js';
 // The bot never answers faster than this, so its move doesn't appear instantly.

@@ -1,6 +1,6 @@
 // Main menu: choose a ruler from a row of cards, then start a game.
 
-import { RULER_INFO } from './rulers.js';
+import { RULER_INFO } from './content/rulers.js';
 
 // One card per ruler, plus a locked placeholder for rulers to come.
 const RULER_CARDS = [

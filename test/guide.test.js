@@ -1,26 +1,32 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { parseGuide, markdownToHtml } from '../src/guide.js';
-import { RULER_INFO } from '../src/rulers.js';
+import { GUIDE, markdownToHtml } from '../src/guide.js';
+import { RULERS, CONVERTIBLE_TYPES } from '../src/engine.js';
 
-const guide = parseGuide(readFileSync(new URL('../guide.md', import.meta.url), 'utf8'));
-const titles = group => guide.find(g => g.id === group).entries.map(e => e.title);
+const ids = group => GUIDE.find(g => g.id === group).entries.map(e => e.id);
 
-test('guide.md becomes Basics, Rulers and Pieces', () => {
-    assert.deepEqual(guide.map(g => g.title), ['Basics', 'Rulers', 'Pieces']);
-    assert.deepEqual(titles('basics'), ['How to Play', "What's different from normal chess", 'Around the board']);
-    assert.deepEqual(titles('pieces'), ['Pawn', 'Knight', 'Bishop', 'Rook', 'Queen']);
+test('the guide has Basics, Rulers and Pieces', () => {
+    assert.deepEqual(GUIDE.map(g => g.title), ['Basics', 'Rulers', 'Pieces']);
+    assert.deepEqual(ids('basics'), ['how-to-play', 'whats-different', 'around-the-board']);
 });
 
-test('every ruler has a guide page, named as in the game', () => {
-    assert.deepEqual(titles('rulers'), Object.values(RULER_INFO).map(r => r.name));
+test('every ruler and every piece has a guide page', () => {
+    assert.deepEqual(ids('rulers'), RULERS);
+    assert.deepEqual(ids('pieces'), CONVERTIBLE_TYPES);
 });
 
 test('every entry has text and a unique id', () => {
-    const entries = guide.flatMap(g => g.entries);
-    for (const entry of entries) assert.ok(entry.markdown.length > 0, entry.title);
+    const entries = GUIDE.flatMap(g => g.entries);
+    for (const entry of entries) assert.ok(entry.text.trim().length > 0, entry.title);
     assert.equal(new Set(entries.map(e => e.id)).size, entries.length);
+});
+
+test('every page renders without stray Markdown', () => {
+    for (const entry of GUIDE.flatMap(g => g.entries)) {
+        const html = markdownToHtml(entry.text);
+        assert.ok(!html.includes('**'), `${entry.title}: unpaired **`);
+        assert.ok(!html.includes('undefined'), `${entry.title}: a missing value`);
+    }
 });
 
 test('markdown: paragraphs, bold headings and inline styles', () => {
