@@ -89,32 +89,43 @@ A run-based campaign: pick a ruler, descend, collect pieces and upgrades along t
 - **Every faction sends someone down.** A kingdom sends its representative; others go on their own (the Alchemist goes because he wants to, and doesn't need a monarchy behind him). Choosing a ruler card means choosing who goes down. Nobody has to be a hero: each has their own reason, so the Necromancer fits as well as the King.
 - **Rivals:** the other factions' representatives are down there too, racing for the same loot. They're the infighting: met as enemies along the way.
 - **Natives:** the depths have their own inhabitants (goblins, golems, deeper things) who belong to no faction. Since nobody plays them, they don't need to be fair.
+- **The planet is alive** (leading idea, details to be worked out). Everyone came down for greed, but the depths are a living world, and taking from it harms it.
+  - **Natives defend it.** The fauna is aggressive because the expeditions threaten their world and their survival. So natives fight to block, protect and close the way rather than to hunt, and a layer's board rule can be the planet itself reacting (cave-ins, passages closing).
+  - **The ending is detrimental.** The heart at the bottom is a place, not a person, so it isn't a ruler to capture. The last fight ends with the party damaging it, which wastes the planet. Reaching the goal is the harm.
+  - **The leaders above knew.** The factions' higher-ups keep these facts secret on purpose. Each faction may know a different part of the truth, so rival representatives can drop different hints.
+  - **Told in fragments.** Flavor text scattered about: on cards, pieces, enemies, rocks, animals and the cities of the depths. Hints build up along the way instead of being explained.
+  - Thematic neighbours to stay distinct from: Made in Abyss (its defining parts are the curse on going back up and child relic hunters; avoid a descent that punishes ascending), Sol Cesto, Nausicaä, Avatar. The theme is common; the distinct part is how the mechanics carry it (greed as a choice, below).
+  - **Avoid preaching.** Greed shouldn't be simply "wrong". It should pay off, with the cost showing up later, so it's a real trade.
 - Why this premise: there's no ending where one playable ruler beats all the others (which would drag as rulers are added), no forced alliance between rulers who wouldn't get along, and full freedom for asymmetric enemies.
 
 ### Structure
 - **Layers are the acts.** Each layer has its own native faction and its own board rule (ideas: blocked squares in tunnels, cave-ins that close squares mid-fight, darkness where you only see near your pieces). Terrain is probably the strongest tool for short, asymmetric fights.
-- **A map per layer** with different kinds of stops: fights, challenges, elites, recruiting or a shop, events, and the layer's boss.
+- **Each layer's map is a chessboard.** Every square is an encounter (fights, challenges, elites, recruiting or a shop, events, the layer's boss), and the goal is to reach the **hole** down to the next layer. Moving across it means planning a route, rather than picking a path on a Slay the Spire-style branching map.
+  - **Supplies limit the moves.** Your crew consumes supplies with every move on the map. Start with one per move; later, bigger armies could eat more, so growing your army has a cost and the map adds depth.
+  - Ideas to try later: how the expedition moves on the map (one square like a king, or like a piece in your army, so your army shapes your mobility); how much of the map you can see ahead; squares that refill supplies; what happens when supplies run out (a penalty, like losing a piece, rather than ending the run).
 - **Fights are small.** Chess games are long, so fights use fewer pieces, and many are **challenges** instead of full games: survive N turns against an overwhelming army, protect a piece, capture a target.
 - **Bosses and elites have overpowered abilities**, meant as puzzles. They're always shown before they happen (like enemy intents in Slay the Spire), so they can be planned around.
 - **Your army is your deck and carries over.** Pieces survive fights by default. Losing pieces for good happens only where an enemy makes it the threat (a boss that destroys what it captures).
 - **Rival fights have stakes:** the loser gives up loot (a card). Natives just block the way.
+- **Greed as a mechanic** (proposal): taking loot disturbs the planet. The bigger the reward taken, the more it pushes back later (stronger natives, curses, the board fighting back). Each card pick becomes a choice between greed and safety, and the player feels the theme through decisions rather than being told it. Rulers could differ in how greedy they are.
 - **Rewards are cards** from three pools: pieces, the ruler's own upgrades (each ruler has its own pool, like a class), and general relics. **Curses** are the restrictions. Each category gets its own card frame, so a choice is recognizable at a glance. Cards decide *what*; a setup step on the board before a fight decides *where*.
 - **Campaign:** one run per ruler, like chapters. Permanent progress is **unlocks, not power**: new rulers, more upgrades in the pools, higher difficulty levels. Permanent stat boosts would undo the balance work.
 - **Balance:** the playable rulers still need to be roughly even against each other (they meet as rivals, and picking one shouldn't be a trap). Everything native is free to be asymmetric.
+- **The Guide as a bestiary** (proposal): native species, rocks and cities get entries in the Guide's compendium as you meet them, with their flavor text. The compendium already exists, so it's a ready place to tell the story in pieces.
 - Natives can start as **reskins** of the standard pieces (new art, same moves), with one or two unique pieces per layer later.
 
 ### Open questions
-- **What's at the bottom?** The thing that draws every faction down, and what the final boss guards. This is the goal of a run.
+- **What's at the bottom?** Leading idea: the living planet's heart (see Premise). Still open: what exactly draws everyone down, what the last fight looks like, and whether there's another ending (for example, turning back without damaging the heart).
 - **Run health:** what ends a run? Options: the ruler has a few lives and losing a fight costs one; failing a challenge only costs its reward; a loss costs a piece of your choice.
 - **What happens when a run ends** (in victory or not)? Loot brought back to the surface could feed the faction's unlocks.
-- **Run length:** how many layers, and how many stops per layer.
+- **Run length:** how many layers, and how big each layer's chessboard map is (and how many supplies a layer allows).
 - **Naming:** the playable leader is a representative, not always a monarch. "Ruler" can stay as the rules term for the piece whose capture loses.
 - Does the player always play white? (Rivals and natives might start differently anyway.)
 
 ### Build order
 1. A straight run without a map: pick a ruler, 3–4 small fights of rising difficulty, a card pick after each win, and a setup step to place new pieces. Test whether carrying the army over is fun, and how long a run takes.
 2. Challenges (survive N turns) and one native faction with a board rule.
-3. The map and the other kinds of stops.
+3. The chessboard map with supplies, and the other kinds of encounters.
 
 ## Open questions (decide through play-testing)
 
