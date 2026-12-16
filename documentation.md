@@ -166,7 +166,7 @@ A run-based campaign: pick a ruler, descend, collect pieces and upgrades along t
 
 ### Main menu
 - [x] Title screen, the hub every screen goes back to: the game's name (placeholder) above four buttons
-  - **Campaign** opens the ruler cards below. A back arrow in the corner (or Esc) returns to the title
+  - **Campaign** continues the run in progress, or opens the ruler cards below to start one (see Phase 5). A back arrow in the corner (or Esc) returns to the title
   - **Guide** opens the guide (below)
   - **Sandbox** sets up any game, for trying things out and play-testing:
     - Each side picks a ruler (small cards) and who plays it: **You** or the **Bot**. So you can play either color, watch the bot play itself, or play both sides on one screen. The side you play is drawn at the bottom (white if you play both or neither)
@@ -179,14 +179,13 @@ A run-based campaign: pick a ruler, descend, collect pieces and upgrades along t
   - The home button in the game goes back to the title screen
 - [x] Ruler cards in playing-card proportions (5:7) with placeholder art: King, Necromancer, Alchemist, and a locked "Coming soon" card
 - [x] Hovering (or keyboard-focusing) a card previews it: the card grows and glows in its ruler's color, and its name fades into "Start as the ...". Clicking a card starts the game. On phones a tap starts directly, since there's no hover
-- [x] The player is white against a plain King for now. The name shows "..." while no card is hovered
+- [x] Picking a card starts a campaign run with that ruler. The name shows "..." while no card is hovered
 - [x] Settings is one dialog over a dimmed screen (like an Android dialog), opened from the title screen and from the gear in the game's side bar (or Esc in the game). Like most games, there's a single settings place that every menu opens, rather than the same controls repeated in several places. Only Sound for now, as an on/off switch
   - It's a dialog rather than a screen so the game stays visible behind it. (Switching screens wouldn't lose the game either: screens are only hidden, and the game stays in memory.)
   - Opened in the game, it **pauses** it: the button says Resume, undo is blocked, and the bot keeps thinking but holds its move until you resume, then plays it after a short delay so you see it happen
 - [x] The home button asks "Leave this game?" (Stay / Leave) when a game is in progress: started and not over. Otherwise it leaves straight away. Stay has the focus, so Enter doesn't leave by accident; Esc also stays. The game is paused while it asks, like with Settings
 - Later: saving the game in the browser so it survives a reload, with a Continue button on the title screen. The copy button's text format could store it
 - [ ] Card artwork
-- Later in the campaign: opponent choice and rounds (the sandbox already allows any opponent)
 
 ### Phase 4 — Bot
 Built in steps that are each playable. The bot ([src/bot.js](src/bot.js)) only uses the engine, so it also runs in Node.
@@ -226,7 +225,14 @@ After the grave change (it now holds the last piece the Necromancer captured), s
 
 ### Phase 5 — Campaign
 See [Campaign (draft)](#campaign-draft) for the premise and plan.
-- [ ] A straight run of small fights with card rewards between them (build order step 1)
+- [x] A straight run of small fights with card rewards between them (build order step 1). Playable for testing; the numbers are first guesses
+  - **Content** in [src/content/campaign.js](src/content/campaign.js): the starting army (ruler, bishop, knight, 4 pawns: 10 points), four hand-written fights whose enemy armies grow (6, 11, 21 and 28 points, the last a rival Necromancer), and the card weights
+  - **The run** ([src/campaign.js](src/campaign.js)) is plain data saved in the browser after every step, so leaving or reloading continues it. Stages: formation, fight, reward, place, then won or lost
+  - **Formation:** your army against the next enemy, shown before the fight. Click a piece, then a square on your first two ranks, to move it there or swap it. The formation lasts for the whole run, so it only needs editing when you want to
+  - **Fights** start from that position (the engine can start from any position; copied games record it in a Position header). Every piece starts unmoved, so pawns may double step. Leaving a fight sends you back to the formation and it starts over (for now this also allows retrying a fight that's going badly)
+  - **Results:** a dialog over the final position. A win offers **3 piece cards** (different types, weighted: pawn 4, knight 3, bishop 3, rook 2, queen 1); the chosen piece is placed on an empty square of your first two ranks, then the next fight follows. A draw replays the fight. Losing ends the run; winning the fourth fight completes it
+  - Not yet: piece ids (not needed while nothing that happens in a fight carries over), upgrades, the map, supplies, challenges, terrain
+- [ ] Play-test and tune: starting army, how fast enemies grow, whether the card choice is a real choice (if it's always "take the rook", cards need more variety)
 - [ ] Army budgets and different starting setups
 
 ### Polish (done so far)
@@ -269,12 +275,15 @@ See [Campaign (draft)](#campaign-draft) for the premise and plan.
 - [src/sound.js](src/sound.js): sound effects generated with the Web Audio API.
 - [src/menu.js](src/menu.js): the ruler choice screen (ruler cards and start text).
 - [src/sandbox.js](src/sandbox.js): the sandbox setup screen.
+- [src/campaign.js](src/campaign.js): a campaign run's state and the steps that change it (no DOM). Its content (army, fights, cards) is in [src/content/campaign.js](src/content/campaign.js).
+- [src/run-screen.js](src/run-screen.js): the run's screen between fights (formation, rewards, placing, the end).
+- [src/pieces.js](src/pieces.js): how pieces are drawn (Unicode symbols for now).
 - [src/bot.js](src/bot.js): the computer opponent (random, greedy, and the search it plays with).
 - [src/bot-worker.js](src/bot-worker.js): runs the bot's search in a background thread.
 - [src/notation.js](src/notation.js): writing games as text (PGN-like) and replaying them.
 - [src/rulers.js](src/rulers.js): each ruler's name, placeholder art and color, shared by the menu and the game.
 - [test/engine.test.js](test/engine.test.js): engine tests, including perft (counting positions to a fixed depth, the standard check for move generation).
-- [test/bot.test.js](test/bot.test.js), [test/notation.test.js](test/notation.test.js), [test/guide.test.js](test/guide.test.js): bot behavior, writing and replaying games, and the guide's structure.
+- [test/bot.test.js](test/bot.test.js), [test/notation.test.js](test/notation.test.js), [test/guide.test.js](test/guide.test.js), [test/campaign.test.js](test/campaign.test.js): bot behavior, writing and replaying games, the guide's structure, and campaign runs.
 - [tools/replay.mjs](tools/replay.mjs): replays a copied game and shows what the bot thinks.
 - [tools/selfplay.mjs](tools/selfplay.mjs): plays bot-against-bot games and reports win rates.
 
