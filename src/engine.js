@@ -108,8 +108,10 @@ export function fromFEN(fen, settings = {}) {
 // against an encounter's army. `pieces` is a list of { type, color, r, c }. Every
 // piece starts unmoved (so pawns may double step from wherever they stand), and a
 // side may castle if its ruler and a rook stand on their usual starting squares.
-export function createCustomState(pieces, settings = {}) {
+// `turn` is the side that moves first.
+export function createCustomState(pieces, settings = {}, { turn = WHITE } = {}) {
     const state = createInitialState(settings);
+    state.turn = turn;
     state.board = Array.from({ length: 8 }, () => Array(8).fill(null));
     for (const { type, color, r, c } of pieces) state.board[r][c] = makePiece(type, color);
     for (const color of [WHITE, BLACK]) {

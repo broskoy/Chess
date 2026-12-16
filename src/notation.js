@@ -5,7 +5,8 @@
 //   N@d5                                       raise a knight from the grave on d5
 //   d4=B                                       the Alchemist turns the piece on d4 into a bishop
 // A game that didn't start from the usual position (a campaign fight) also has a
-// Position header: the board in FEN's placement format, with every piece unmoved.
+// Position header: the board in FEN's placement format (every piece unmoved), then
+// w or b for the side that moved first.
 // No DOM access, so games can also be replayed in Node.
 
 import {
@@ -53,6 +54,12 @@ export function placementText(pieces) {
     }).join('/');
 }
 
+// The start of a game from a Position header: placement, then w or b to move first.
+function stateFromPosition(position, settings) {
+    const [placement, turn = 'w'] = position.trim().split(/\s+/);
+    return createCustomState(piecesFromPlacement(placement), settings, { turn: turn === 'b' ? BLACK : WHITE });
+}
+
 export function piecesFromPlacement(placement) {
     const rows = placement.split('/');
     if (rows.length !== 8) throw new Error(`Not a board: ${placement}`);
@@ -91,11 +98,11 @@ export function gameToText(settings, moves, { date = new Date(), start = null } 
     const lines = ['[Event "Chess with Rulers"]', `[Date "${day}"]`];
     for (const [key, header] of Object.entries(HEADERS)) lines.push(`[${header} "${settings[key]}"]`);
 
-    const usual = placementText(piecesOf(createInitialState(settings)));
-    const placement = start ? placementText(piecesOf(start)) : usual;
-    if (placement !== usual) lines.push(`[Position "${placement}"]`);
+    const usual = `${placementText(piecesOf(createInitialState(settings)))} w`;
+    const position = start ? `${placementText(piecesOf(start))} ${start.turn === BLACK ? 'b' : 'w'}` : usual;
+    if (position !== usual) lines.push(`[Position "${position}"]`);
 
-    let state = placement === usual ? createInitialState(settings) : createCustomState(piecesFromPlacement(placement), settings);
+    let state = position === usual ? createInitialState(settings) : stateFromPosition(position, settings);
     const words = [];
     moves.forEach((move, i) => {
         if (i % 2 === 0) words.push(`${i / 2 + 1}.`);
@@ -120,7 +127,7 @@ export function gameFromText(text) {
 
     const movetext = text.replace(/\[[^\]]*\]/g, ' ');
     const words = movetext.split(/\s+/).filter(word => word && !/^\d+\.$/.test(word));
-    const states = [placement ? createCustomState(piecesFromPlacement(placement), settings) : createInitialState(settings)];
+    const states = [placement ? stateFromPosition(placement, settings) : createInitialState(settings)];
     const moves = [];
     for (const word of words) {
         const state = states[states.length - 1];

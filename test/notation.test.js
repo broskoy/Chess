@@ -95,8 +95,20 @@ test('a game from a custom start writes it down and replays from it', () => {
         state = applyMove(state, move);
     }
     const written = gameToText(DEFAULT_SETTINGS, moves, { start });
-    assert.ok(written.includes('[Position "4k3/4p3/8/8/8/8/3P4/4K1N1"]'));
+    assert.ok(written.includes('[Position "4k3/4p3/8/8/8/8/3P4/4K1N1 w"]'));
     const game = gameFromText(written);
     assert.deepEqual(piecesOf(game.states[0]), piecesOf(start));
     assert.deepEqual(piecesOf(game.states.at(-1)), piecesOf(state));
+});
+
+test('a custom start where black moves first is written down and replayed', () => {
+    const pieces = [parsePlacedPiece('Ke1', 'white'), parsePlacedPiece('Ke8', 'black'), parsePlacedPiece('Pe7', 'black')];
+    const start = createCustomState(pieces, DEFAULT_SETTINGS, { turn: 'black' });
+    const move = find(start, 'e7e5');
+    assert.ok(move, 'black moves first');
+    const written = gameToText(DEFAULT_SETTINGS, [move], { start });
+    assert.ok(written.includes('[Position "4k3/4p3/8/8/8/8/8/4K3 b"]'));
+    const game = gameFromText(written);
+    assert.equal(game.states[0].turn, 'black');
+    assert.equal(game.states[1].turn, 'white');
 });
