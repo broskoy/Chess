@@ -86,18 +86,21 @@
         <button id="run-back" class="icon-button back-button" title="Back (Esc)" aria-label="Back">
             <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
         </button>
-        <header class="run-header">
-            <p class="run-step"></p>
-            <h2 class="run-title"></h2>
-            <p class="run-note"></p>
-        </header>
-        <div class="run-cards" hidden></div>
-        <div class="run-board"></div>
-        <div class="run-actions">
-            <button class="run-fight title-button">Fight</button>
-            <button class="run-finish title-button">Finish</button>
-            <button class="run-abandon title-button danger">Abandon run</button>
+        <!-- Left of the board: which fight, what to do, the reward cards and the buttons -->
+        <div class="run-panel">
+            <header class="run-header">
+                <p class="run-step"></p>
+                <h2 class="run-title"></h2>
+                <p class="run-note"></p>
+            </header>
+            <div class="run-cards" hidden></div>
+            <div class="run-actions">
+                <button class="run-fight title-button">Fight</button>
+                <button class="run-finish title-button">Finish</button>
+                <button class="run-abandon title-button danger">Abandon run</button>
+            </div>
         </div>
+        <div class="run-board"></div>
     </section>
 
     <!-- Campaign: choose your ruler -->

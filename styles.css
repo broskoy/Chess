@@ -386,7 +386,7 @@ body {
 
 /* Ruler choice: a row of ruler cards (playing-card proportions) and the start text */
 #menu {
-    --card-width: clamp(120px, 17vw, 200px);
+    --card-width: clamp(80px, min(17vw, calc((var(--screen-h) - 200px) * 0.714)), 200px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -404,7 +404,7 @@ body {
     grid-template-columns: repeat(4, var(--card-width));
     gap: 24px;
 }
-@media (max-width: 700px) {
+@media (max-width: 700px) and (orientation: portrait) {
     #menu { --card-width: min(40vw, 170px); gap: 32px; }
     #ruler-cards { grid-template-columns: repeat(2, var(--card-width)); gap: 16px; }
 }
@@ -461,11 +461,11 @@ body {
    Both scroll on their own, so the list stays in view. */
 #guide {
     display: grid;
-    grid-template-columns: 260px minmax(0, 640px);
-    gap: 48px;
+    grid-template-columns: clamp(180px, 28vw, 260px) minmax(0, 640px);
+    gap: clamp(24px, 4vw, 48px);
     box-sizing: border-box;
     width: 100%;
-    height: 100vh;
+    height: var(--screen-h);
     padding: 80px 24px 24px;
     justify-content: center;
 }
@@ -521,7 +521,7 @@ body {
 #guide-page strong { color: white; }
 
 /* Phones: the list on top and the page below, scrolling together. */
-@media (max-width: 700px) {
+@media (max-width: 700px) and (orientation: portrait) {
     #guide {
         grid-template-columns: minmax(0, 1fr);
         gap: 24px;
@@ -621,22 +621,34 @@ body {
 .paste-note.error { color: #e07070; }
 .sandbox-start { align-self: stretch; }
 
-@media (max-width: 700px) {
+@media (max-width: 700px) and (orientation: portrait) {
     .sandbox-sides { grid-template-columns: 1fr; gap: 20px; }
     .sandbox-rulers .mini-card { aspect-ratio: auto; padding: 10px 2px; }
 }
 
-/* Campaign run: a header (which fight, its name, what to do), the board with your
-   formation and the enemy army, and the buttons below. Your two ranks are tinted. */
+/* Campaign run: a panel (which fight, its name, what to do, the reward cards and the
+   buttons) left of the board, which shows your formation and the enemy army. The board
+   takes the window's height (less margins and its border), leaving the panel at least
+   about 220px. Your two ranks are tinted. */
 #run {
-    --tile: min(56px, calc((100vw - 34px) / 8), calc((100vh - 330px) / 8));
+    --tile: max(24px, min(64px, calc((var(--screen-h) - 58px) / 8), calc((100vw - 382px) / 8)));
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(24px, 4vw, 48px);
+    box-sizing: border-box;
+    width: 100%;
+    padding: 24px 24px 24px 88px;   /* room for the back button */
+}
+.run-panel {
+    flex: 0 1 400px;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 20px;
-    padding: 24px 0;
 }
-.run-header { text-align: center; max-width: min(560px, 92vw); }
+.run-header { text-align: center; }
 .run-step {
     margin: 0;
     color: #999;
@@ -647,37 +659,39 @@ body {
 .run-title { margin: 6px 0; font-size: 32px; font-weight: normal; color: var(--accent, white); }
 .run-note { margin: 0; color: #bbb; }
 .run-board {
+    flex: none;
     display: grid;
     grid-template-columns: repeat(8, var(--tile));
     grid-template-rows: repeat(8, var(--tile));
     border: 5px solid #444;
     user-select: none;
 }
-/* While choosing a reward, the board is only for reference, so it shrinks to leave
-   room for the cards. */
-#run[data-stage="reward"] { --tile: clamp(24px, calc((100vh - 580px) / 8), 40px); }
 .formation-square { background-image: linear-gradient(rgba(70, 130, 220, 0.22), rgba(70, 130, 220, 0.22)); }
 /* Squares the enemy attacks at the start (it moves first) */
 .formation-square.attacked-square { background-image: linear-gradient(rgba(220, 60, 50, 0.4), rgba(220, 60, 50, 0.4)); }
 .run-fight:disabled { opacity: 0.45; cursor: default; }
-.run-actions { display: flex; gap: 12px; width: calc(var(--tile) * 8 + 10px); }
+.run-actions { display: flex; gap: 12px; align-self: stretch; }
 .run-actions .title-button { flex: 1; }
 .run-actions .title-button[hidden] { display: none; }
 #fight-result .title-button { align-self: stretch; }
 /* Outside the formation and placing, the board only shows your army. */
 .tile.still { cursor: default; }
 
-/* Reward cards: a piece, its name and value, in playing-card proportions */
-.run-cards { display: flex; gap: 16px; }
+/* Reward cards: a piece, its name and value, in playing-card proportions. Three share
+   the panel's width, and they shrink on short screens to leave room for the text. */
+.run-cards { display: flex; justify-content: center; gap: 16px; align-self: stretch; }
 .run-cards[hidden] { display: none; }
 .reward-card {
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 6px;
-    width: clamp(90px, 22vw, 130px);
+    gap: 4px;
+    flex: 0 1 130px;
+    min-width: 0;
+    max-width: max(64px, calc((var(--screen-h) - 250px) * 0.714));
     aspect-ratio: 5 / 7;
+    container-type: inline-size;
     background: #2d2d2d;
     border: 2px solid #444;
     border-radius: 12px;
@@ -686,9 +700,9 @@ body {
     cursor: pointer;
     transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
-.reward-art { font-size: clamp(44px, 11vw, 64px); line-height: 1.1; }
-.reward-name { font-size: 18px; }
-.reward-value { font-size: 13px; color: #999; }
+.reward-art { font-size: 50cqw; line-height: 1.1; }
+.reward-name { font-size: clamp(12px, 14cqw, 18px); }
+.reward-value { font-size: clamp(10px, 10cqw, 13px); color: #999; }
 .reward-card:focus-visible { outline: none; border-color: #aaa; transform: translateY(-6px); }
 @media (hover: hover) {
     .reward-card:hover {
@@ -730,4 +744,25 @@ body {
     0%, 20% { transform: rotate(0deg); }
     45%, 75% { transform: rotate(-90deg); }
     100% { transform: rotate(0deg); }
+}
+
+/* Short screens (phones in landscape): everything a bit more compact. The title's
+   buttons go two by two, and the guide and sandbox leave room for the back button on
+   the left instead of above. */
+@media (max-height: 500px) {
+    #title { gap: 28px; }
+    #title-buttons { display: grid; grid-template-columns: 1fr 1fr; width: min(480px, 80vw); gap: 12px; }
+    .title-button { padding: 10px 0; font-size: 20px; }
+    .dialog { padding: 20px 24px; }
+    .dialog[open] { gap: 20px; }
+    #menu { gap: 20px; }
+    #difficulty { margin-top: -4px; }
+    #start-text { font-size: 22px; }
+    .run-panel { gap: 14px; }
+    .run-title { font-size: 26px; }
+    #guide { padding: 16px 24px 16px 88px; }
+    .guide-rulers .tile-name { font-size: 10px; }
+    #sandbox { width: min(560px, calc(100vw - 176px)); gap: 14px; padding: 16px 0; }
+    #sandbox h2 { display: none; }
+    .sandbox-rulers .mini-card { aspect-ratio: auto; padding: 10px 2px; }
 }

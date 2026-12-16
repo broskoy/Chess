@@ -14,7 +14,7 @@ Chess, but each side's king is a **ruler** with a special power. Choose **Campai
 
 ## Around the board
 
-- **Your row** is below the board, your opponent's is above it. From the left: the ruler's icon, the **gray box** with total material on the board (pawn 1, knight 3, bishop 3, rook 5, queen 9), and the ruler's power box (for example, the Necromancer's grave).
+- **The players' columns** are left of the board: your opponent's at the top, yours at the bottom. Each has the ruler's icon in the corner, the **gray box** with total material on the board (pawn 1, knight 3, bishop 3, rook 5, queen 9), and the ruler's power box (for example, the Necromancer's grave). The Alchemist's conversion buttons appear beside yours.
 - **The bar on the right** has the main menu, settings, restart and undo buttons. Settings (or Esc) pauses the game. **The light** in the middle slides toward whoever's turn it is, and takes their color. When the game ends, it stays with the winner.
 
 ## The rulers
