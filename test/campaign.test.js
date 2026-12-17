@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getLegalMoves, getStatus, materialOf, piecesOf } from '../src/engine.js';
+import { getLegalMoves, getStatus, materialOf, piecesOf, applyMove, createCustomState } from '../src/engine.js';
 import {
     newRun, isValidRun, fightSetup, fightPieces, movePiece, startFight, abandonFight, finishFight,
     offerCards, chooseCard, placePiece, isFormationSquare, fightCount, attackedSquares, isRulerSafe,
+    objectiveProgress, objectiveText,
 } from '../src/campaign.js';
 import { FIGHTS, CARD_WEIGHTS } from '../src/content/campaign.js';
 import { parsePlacedPiece } from '../src/notation.js';
@@ -28,7 +29,7 @@ test('every fight is a playable position with both rulers', () => {
 
 test('enemy armies grow from fight to fight', () => {
     const enemy = FIGHTS.map((fight, index) => materialOf(fightSetup({ ...newRun('king'), fight: index }).start, 'black'));
-    assert.deepEqual(enemy, [6, 11, 21, 28]);
+    assert.deepEqual(enemy, [6, 11, 25, 28]);
 });
 
 test('a new run starts at the first fight with a small army on ranks 1-2', () => {
@@ -124,4 +125,32 @@ test('the difficulty sets the enemy bot\'s mistakes, the fight how far it looks'
     // Runs saved before difficulties existed play at medium.
     const { difficulty, ...old } = newRun('king');
     assert.deepEqual(fightSetup(old).bot, fightSetup(newRun('king', 'medium')).bot);
+});
+
+test('fight 3 is a survival challenge that leaves your two ranks safe at the start', () => {
+    const run = { ...newRun('king'), fight: 2 };
+    assert.deepEqual(fightSetup(run).objective, { type: 'survive', turns: 10 });
+    assert.deepEqual(attackedSquares(run), []);
+    assert.match(objectiveText(fightSetup(run).objective), /Survive 10 turns/);
+    assert.equal(fightSetup({ ...run, fight: 0 }).objective, null);
+});
+
+test('surviving counts your moves, and is met once the enemy has answered the last one', () => {
+    // Two lone rulers, the enemy (black) first. Each side shuffles its ruler back and forth.
+    const pieces = [{ type: 'king', color: 'white', r: 7, c: 0 }, { type: 'king', color: 'black', r: 0, c: 7 }];
+    let history = [createCustomState(pieces, {}, { turn: 'black' })];
+    const objective = { type: 'survive', turns: 3 };
+    const progress = () => objectiveProgress(objective, history, 'white');
+    const step = () => history.push(applyMove(history.at(-1), getLegalMoves(history.at(-1))[0]));
+
+    assert.deepEqual(progress(), { turnsLeft: 3, met: false });
+    step();                                                     // the enemy's first move
+    assert.deepEqual(progress(), { turnsLeft: 3, met: false });
+    for (let turn = 1; turn <= 3; turn++) {
+        step();                                                 // your move
+        assert.deepEqual(progress(), { turnsLeft: 3 - turn, met: false });
+        step();                                                 // the enemy's reply
+        assert.deepEqual(progress(), { turnsLeft: 3 - turn, met: turn === 3 });
+    }
+    assert.equal(objectiveProgress(null, history), null);
 });

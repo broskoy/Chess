@@ -74,7 +74,31 @@ export function fightSetup(run) {
     const settings = { ...DEFAULT_SETTINGS, whiteRuler: run.ruler, blackRuler: fight.enemy.ruler };
     const start = createCustomState(fightPieces(run), settings, { turn: BLACK });
     const level = BOT_LEVELS[run.difficulty] ?? BOT_LEVELS.medium;
-    return { settings, start, bot: { ...fight.bot, ...level } };
+    return { settings, start, bot: { ...fight.bot, ...level }, objective: fight.objective ?? null };
+}
+
+// How far a fight's objective is, given the fight's positions so far (from its
+// start) and the side you play. Returns null for a fight without an objective.
+//   survive: a turn is your move and the enemy's reply, so turnsLeft counts your
+//   moves still to make. It's met once the enemy has answered your last one; the
+//   game checks that your ruler still stands.
+export function objectiveProgress(objective, history, color = WHITE) {
+    if (!objective) return null;
+    if (objective.type === 'survive') {
+        const yourMoves = history.slice(0, -1).filter(state => state.turn === color).length;
+        const turnsLeft = Math.max(0, objective.turns - yourMoves);
+        return { turnsLeft, met: turnsLeft === 0 && history.at(-1).turn === color };
+    }
+    throw new Error(`Unknown objective: ${objective.type}`);
+}
+
+// The objective in a sentence, for the formation screen.
+export function objectiveText(objective) {
+    if (!objective) return '';
+    if (objective.type === 'survive') {
+        return `Survive ${objective.turns} turns: a turn is your move and the enemy's reply. Capturing their ruler wins too.`;
+    }
+    throw new Error(`Unknown objective: ${objective.type}`);
 }
 
 // The squares of your first two ranks the enemy attacks at the start of the fight,

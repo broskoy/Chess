@@ -9,6 +9,7 @@ import { setupGuide } from './guide.js';
 import { setupSandbox } from './sandbox.js';
 import { setupRunScreen } from './run-screen.js';
 import { RULER_INFO } from './content/rulers.js';
+import { objectiveProgress } from './campaign.js';
 import { gameToText } from './notation.js';
 import { SYMBOLS } from './pieces.js';
 // The bot never answers faster than this, so its move doesn't appear instantly.
@@ -29,6 +30,7 @@ class ChessUI {
         this.botTimer = null;
         this.botRequest = 0;        // numbers each question to the bot, so stale answers are ignored
         this.onGameEnd = null;      // called with the status when a move ends the game
+        this.objective = null;      // a campaign fight's objective for the player (see startGame)
         this.paused = false;        // while paused, the bot's answer is held until resume()
         this.heldMove = null;
         // The bot thinks in a background thread, so the page stays responsive.
@@ -59,9 +61,13 @@ class ChessUI {
     // campaign fight). A game copied earlier can be continued with `game`, the result
     // of gameFromText; its settings and start come with it. botOptions can make the
     // bot weaker for each side, e.g. { black: { maxDepth: 2 } }; by default it plays
-    // at full strength.
-    startGame(settings, { bots = { white: false, black: true }, start = null, game = null, botOptions = {} } = {}) {
+    // at full strength. `objective` is another way for the player to win, from a
+    // campaign fight (see objectiveProgress in campaign.js).
+    startGame(settings, {
+        bots = { white: false, black: true }, start = null, game = null, botOptions = {}, objective = null,
+    } = {}) {
         this.settings = game ? game.settings : settings;
+        this.objective = objective;
         this.start = game ? game.states[0] : start;
         this.bots = { ...bots };
         this.botOptions = { white: botOptions.white ?? {}, black: botOptions.black ?? {} };
@@ -130,6 +136,11 @@ class ChessUI {
         this.status = getStatus(this.state, this.legalMoves);
         if (this.status.result === 'playing' && isThreefoldRepetition(this.history)) {
             this.status = { result: 'repetition', winner: null, inCheck: this.status.inCheck };
+        }
+        // Meeting the objective wins, as long as the game wasn't over already.
+        this.progress = objectiveProgress(this.objective, this.history, this.bottomColor);
+        if (this.status.result === 'playing' && this.progress?.met) {
+            this.status = { result: 'objective', winner: this.bottomColor, inCheck: false };
         }
         this.render();
         this.scheduleBotMove();
@@ -227,6 +238,7 @@ class ChessUI {
         this.renderBoard();
         this.renderPlayerRows();
         this.renderTurnLight();
+        this.renderObjective();
         this.elements.undo.disabled = this.history.length === 1;
         this.renderPromotionChoices();
         this.renderConvertChoices();
@@ -300,6 +312,18 @@ class ChessUI {
         element.style.setProperty('--accent', info.accent);
     }
 
+    // The objective's box: the turns left to survive, green once survived.
+    renderObjective() {
+        const element = this.elements.objective;
+        element.hidden = this.progress === null;
+        if (element.hidden) return;
+        const { turnsLeft, met } = this.progress;
+        this.elements.objectiveCount.textContent = turnsLeft;
+        element.classList.toggle('met', met);
+        element.title = met ? 'Survived'
+            : `Survive ${turnsLeft} more ${turnsLeft === 1 ? 'turn' : 'turns'} (your move and the enemy's reply)`;
+    }
+
     // Each player's row: ruler icon, material on the board, and ruler ability.
     renderPlayerRows() {
         for (const [position, color] of [['Top', opponent(this.bottomColor)], ['Bottom', this.bottomColor]]) {
@@ -359,10 +383,11 @@ class ChessUI {
         this.elements.turnMarker.className = `${position} ${color ?? 'draw'}`;
     }
 
-    // The Alchemist's conversion buttons, beside the bottom player's column. They belong to the
-    // bottom player, except when two players share the screen: then they belong to
-    // whoever's turn it is. They stay greyed out without prices until one of that
-    // player's pieces is selected; then each shows its price and lights up if allowed.
+    // The Alchemist's conversion buttons, beside the bottom player's column. They
+    // belong to the bottom player, except when two players share the screen: then
+    // they belong to whoever's turn it is. They stay greyed out without prices until
+    // one of that player's pieces is selected; then each shows its price and lights
+    // up if allowed.
     renderConvertChoices() {
         const element = this.elements.convert;
         const twoPlayers = !this.isBot(WHITE) && !this.isBot(BLACK);
@@ -455,6 +480,8 @@ const ui = new ChessUI({
     iconBottom: document.getElementById('icon-bottom'),
     promotion: document.getElementById('promotion'),
     convert: document.getElementById('convert'),
+    objective: document.getElementById('objective'),
+    objectiveCount: document.getElementById('objective-count'),
     undo: document.getElementById('undo'),
 }, DEFAULT_SETTINGS);
 document.getElementById('restart').onclick = () => ui.newGame();
@@ -563,8 +590,8 @@ const run = setupRunScreen({
     save: state => saveStored(RUN_KEY, state),
     clear: () => saveStored(RUN_KEY, null),
     confirm,
-    onFight({ settings, start, bot }) {
-        ui.startGame(settings, { start, botOptions: { black: bot } });
+    onFight({ settings, start, bot, objective }) {
+        ui.startGame(settings, { start, botOptions: { black: bot }, objective });
         inCampaignFight = true;
         showScreen(gameScreen);
     },
@@ -576,8 +603,9 @@ const run = setupRunScreen({
 // Closing it goes back to the run. You play white.
 const resultDialog = document.getElementById('fight-result');
 function resultText(result, status, lastFight) {
-    if (result === 'won' && lastFight) return ['Victory', 'That was the last fight. The run is complete.', 'Continue'];
-    if (result === 'won') return ['Victory', 'Choose a piece to add to your army.', 'Choose a reward'];
+    const held = status.result === 'objective' ? 'You held out. ' : '';
+    if (result === 'won' && lastFight) return ['Victory', `${held}That was the last fight. The run is complete.`, 'Continue'];
+    if (result === 'won') return ['Victory', `${held}Choose a piece to add to your army.`, 'Choose a reward'];
     if (result === 'draw') return ['Draw', 'Nobody won, so the fight will be played again.', 'Back to formation'];
     const how = status.result === 'no-moves' ? 'You had no moves left' : 'Your ruler was captured';
     return ['Defeat', `${how}, and the run ends here.`, 'Continue'];

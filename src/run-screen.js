@@ -12,14 +12,15 @@ import { squareName } from './notation.js';
 import {
     newRun, isValidRun, currentFight, fightCount, fightPieces, fightSetup, isFormationSquare,
     movePiece, startFight, abandonFight, finishFight, chooseCard, placePiece, attackedSquares, isRulerSafe,
+    objectiveText,
 } from './campaign.js';
 
 const capitalize = text => text[0].toUpperCase() + text.slice(1);
 
 // element: the screen's section. load/save/clear: the stored run.
-// onFight({ settings, start }): play the fight. onExit(): the run was given up or is
-// over, and the screen should be left. confirm({ title, text, yes, no }): asks a
-// question, resolves to true or false.
+// onFight({ settings, start, bot, objective }): play the fight. onExit(): the run
+// was given up or is over, and the screen should be left. confirm({ title, text,
+// yes, no }): asks a question, resolves to true or false.
 export function setupRunScreen({ element, load, save, clear, onFight, onExit, confirm }) {
     const board = element.querySelector('.run-board');
     const step = element.querySelector('.run-step');
@@ -131,8 +132,9 @@ export function setupRunScreen({ element, load, save, clear, onFight, onExit, co
                 : attackedSquares(run).length > 0
                     ? 'The enemy moves first: red squares are attacked.'
                     : 'The enemy moves first.';
+            const goal = fight.objective ? `${objectiveText(fight.objective)} ` : '';
             set(`Fight ${run.fight + 1} of ${fightCount()} · ${level}`, fight.name,
-                `Against a ${enemy.name}. Click a piece, then a square on your first two ranks, to rearrange your army. ${danger}`);
+                `Against a ${enemy.name}. ${goal}Click a piece, then a square on your first two ranks, to rearrange your army. ${danger}`);
             title.style.setProperty('--accent', enemy.accent);
         } else if (run.stage === 'reward') {
             set(`Fight ${run.fight + 1} of ${fightCount()} won`, 'Choose a reward', 'Pick one piece to add to your army.');

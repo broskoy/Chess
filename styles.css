@@ -106,6 +106,33 @@ body {
 .choices { grid-area: 1 / 1 / 4 / 2; align-self: end; }
 .choices[hidden] { display: none; }
 
+/* A fight's objective, in the outer column's top corner: an hourglass over the turns
+   left to survive. Neutral gray, so it doesn't read as a ruler's color; it turns
+   green once the fight is survived. */
+.objective {
+    grid-area: 1 / 1;
+    align-self: start;
+    flex-direction: column;
+    gap: 0;
+    background: #2d2d2d;
+    border: 2px solid #bbb;
+    color: #eee;
+    font-size: calc(var(--size) * 0.34);
+    font-weight: bold;
+    line-height: 1;
+}
+.objective[hidden] { display: none; }
+.objective svg {
+    width: 42%;
+    height: 42%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.objective.met { border-color: #3a9a5b; color: #8fdba8; }
+
 /* A ruler's placeholder art in its color */
 .ruler-icon {
     background: #2d2d2d;

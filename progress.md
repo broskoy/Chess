@@ -38,6 +38,7 @@ What's done and what's left. The reasons behind each part are in [documentation.
 
 ### Campaign
 - [x] Step 1: a straight run of 4 fights with a formation you edit, the enemy moving first, a difficulty per run, piece cards after each win, saved in the browser
+- [x] The first challenge: fight 3 is "survive 10 turns" against 25 points, with a turns-left counter
 
 ### Publishing
 - [x] Live on GitHub Pages: https://broskoy.github.io/Chess/
@@ -46,9 +47,10 @@ What's done and what's left. The reasons behind each part are in [documentation.
 
 ### Campaign
 - [ ] Play-test and tune step 1: starting army, how fast enemies grow, whether the card choice is a real choice
-- [ ] Step 2: challenges (survive N turns), the first upgrades, one native faction with a board rule
+- [ ] Play-test the survival fight: is 10 turns against 25 points tense but fair?
+- [ ] Step 2, the rest: more challenges (protect a piece, capture a target), the first upgrades, one native faction with a board rule
 - [ ] Step 3: the chessboard map with supplies, and the other kinds of encounters
-- [ ] Close the loopholes in fights: leaving a fight to retry it, and undo
+- [ ] Close the loopholes in fights: leaving a fight retries it, and undo and restart change the game. For the finished game, replace undo and restart with back and forward buttons that only step through the history
 - [ ] Decide the open questions in the campaign draft (the ending, run health, run length, naming the "ruler")
 
 ### Rules and rulers
