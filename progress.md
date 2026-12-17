@@ -35,6 +35,7 @@ What's done and what's left. The reasons behind each part are in [documentation.
 - [x] Landscape layout, with a turn-sideways screen for phones in portrait
 - [x] Players' columns (ruler, material, ability) and the side bar (buttons, turn light, item slots)
 - [x] Last move, attacked ruler and grave highlights; sounds; hand-drawn icons; copy button
+- [x] Moves that would leave your ruler capturable: red dots, and refused once with a shake and a sound
 
 ### Campaign
 - [x] Step 1: a straight run of 4 fights with a formation you edit, the enemy moving first, a difficulty per run, piece cards after each win, saved in the browser

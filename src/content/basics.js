@@ -17,6 +17,7 @@ Chess, but each side's king is a **ruler** with a special power. Choose **Campai
         guide: `
 - **Rulers replace kings.** Every ruler moves like a chess king: one square in any direction.
 - **Capture the ruler to win.** There's no checkmate. You're allowed to leave your ruler in danger, but if the opponent captures it, you lose. When your ruler is attacked, its square turns red and a warning sound plays.
+- **Moves that would put your ruler in danger** have a red dot. Choosing one shakes the piece instead of moving it; choose it again to play it anyway.
 - **No safe moves left?** If every move you have puts your ruler in danger, you still have to pick one. Running out of safe moves (a stalemate in normal chess) is a loss.
 - **Draws:** the same position three times is a draw. The turn light then parks in the middle in gray.
 - **Pawns move one square at a time**, even on their first move.

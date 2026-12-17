@@ -69,6 +69,11 @@ export const sounds = {
             tone({ frequency, duration: 0.12, volume: 0.08, delay: i * 0.05, type: 'triangle' });
         });
     },
+    // Two low buzzes: the move was refused (it would leave your ruler capturable).
+    refuse() {
+        tone({ frequency: 196, duration: 0.09, volume: 0.05, type: 'square' });
+        tone({ frequency: 147, duration: 0.14, volume: 0.05, delay: 0.11, type: 'square' });
+    },
     check() {
         tone({ frequency: 880, duration: 0.18, volume: 0.12, delay: 0.08, type: 'triangle' });
     },

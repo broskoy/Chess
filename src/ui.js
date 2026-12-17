@@ -1,6 +1,6 @@
 import {
     WHITE, BLACK, DEFAULT_SETTINGS, createInitialState, getLegalMoves, getStatus, applyMove, getPiece, findKing, opponent,
-    isThreefoldRepetition,
+    isThreefoldRepetition, isInCheck,
     rulerOf, materialOf, CONVERTIBLE_TYPES, conversionCost,
 } from './engine.js';
 import { sounds } from './sound.js';
@@ -142,9 +142,38 @@ class ChessUI {
         if (this.status.result === 'playing' && this.progress?.met) {
             this.status = { result: 'objective', winner: this.bottomColor, inCheck: false };
         }
+        this.safeMoveExists = null;   // worked out when first needed (see attempt)
         this.render();
         this.scheduleBotMove();
         if (wasPlaying && this.status.result !== 'playing') this.onGameEnd?.(this.status);
+    }
+
+    // A move that leaves the mover's own ruler where the opponent can capture it.
+    // The king capture rule allows it, but it loses. Capturing the enemy ruler is
+    // never one: that wins straight away.
+    isDangerous(move) {
+        const next = applyMove(this.state, move);
+        return findKing(next, opponent(this.state.turn)) !== null && isInCheck(next, this.state.turn);
+    }
+
+    // Plays a move the player chose. A dangerous one is refused the first time, with
+    // a shake and a sound, and played if it's chosen again right away. When every
+    // move is dangerous there's nothing to warn about, so it's played at once.
+    // `shake` is what shakes: { square } on the board, or { into } for a conversion button.
+    attempt(move, shake) {
+        const key = JSON.stringify(move);
+        if (key !== this.warnedMove && this.isDangerous(move)) {
+            this.safeMoveExists ??= this.legalMoves.some(m => !this.isDangerous(m));
+            if (this.safeMoveExists) {
+                this.warnedMove = key;
+                this.shake = shake;
+                if (this.soundOn) sounds.refuse();
+                this.render();
+                this.shake = null;   // shake once: later redraws leave the piece still
+                return;
+            }
+        }
+        this.play(move);
     }
 
     play(move) {
@@ -185,6 +214,7 @@ class ChessUI {
     clearSelection() {
         this.selected = null;           // board square of the selected piece
         this.promotionChoices = null;   // promotion moves waiting for the player to pick a piece
+        this.warnedMove = null;         // a dangerous move refused once, played if chosen again
     }
 
     // Moves available for the selected piece.
@@ -213,14 +243,14 @@ class ChessUI {
             return;
         }
         if (moves.length === 1) {
-            this.play(moves[0]);
+            this.attempt(moves[0], { square: this.selected });
             return;
         }
 
         // Clicking the open grave raises its piece (a selected piece's move there takes priority).
         const resurrect = this.resurrectMove();
         if (resurrect && sameSquare(resurrect.to, square)) {
-            this.play(resurrect);
+            this.attempt(resurrect, { square });
             return;
         }
 
@@ -247,7 +277,10 @@ class ChessUI {
     renderBoard() {
         const board = this.elements.board;
         board.innerHTML = '';
-        const targets = this.selectedMoves().map(m => m.to);
+        const selectedMoves = this.selectedMoves();
+        const targets = selectedMoves.map(m => m.to);
+        // Red dots for moves that would leave your ruler capturable.
+        const dangers = selectedMoves.filter(m => this.isDangerous(m)).map(m => m.to);
         const checkedKing = this.status.inCheck ? findKing(this.state, this.state.turn) : null;
         // Two Necromancers' graves can share a square; the side to move's is shown.
         const graveOwners = [this.state.turn, opponent(this.state.turn)]
@@ -276,14 +309,28 @@ class ChessUI {
                 if (sameSquare(this.selected, square)) tile.classList.add('selected');
                 if (sameSquare(checkedKing, square)) tile.classList.add('in-check');
                 if (targets.some(t => sameSquare(t, square))) tile.classList.add('highlight');
+                if (dangers.some(t => sameSquare(t, square))) tile.classList.add('danger');
                 const owner = graveOwners.find(color => sameSquare(this.state.graves[color], square));
                 if (owner) this.decorateGrave(tile, piece, owner, canRaise && owner === this.state.turn);
                 if (piece && piece.type === 'king') tile.classList.add(`ruler-${rulerOf(this.state, piece.color)}`);
+                if (sameSquare(this.shake?.square ?? null, square)) this.shakePiece(tile);
 
                 tile.onclick = () => this.handleTileClick(r, c);
                 board.appendChild(tile);
             }
         }
+    }
+
+    // Shakes the piece (or the grave's ghost) on a square, but not the square itself.
+    shakePiece(tile) {
+        let piece = tile.querySelector('.ghost');
+        if (!piece) {
+            piece = document.createElement('span');
+            piece.textContent = tile.textContent;
+            tile.textContent = '';
+            tile.appendChild(piece);
+        }
+        piece.classList.add('shake');
     }
 
     // The grave has a purple border, even with a piece standing on it. While it's
@@ -370,7 +417,7 @@ class ChessUI {
         const raise = this.resurrectMove();
         if (raise && color === this.state.turn && !this.isBot(color) && this.status.result === 'playing') {
             element.classList.add('clickable');
-            element.onclick = () => this.play(raise);
+            element.onclick = () => this.attempt(raise, { square: raise.to });
         }
     }
 
@@ -418,7 +465,9 @@ class ChessUI {
                 if (move) {
                     button.disabled = false;
                     button.title = `Turn into a ${into}`;
-                    button.onclick = () => this.play(move);
+                    button.onclick = () => this.attempt(move, { into });
+                    if (this.isDangerous(move)) button.classList.add('danger');
+                    if (this.shake?.into === into) button.classList.add('shake');
                 } else {
                     button.title = into === 'pawn' && cost <= this.state.budget[color]
                         ? 'New pawns can only be made in your own half'
@@ -442,7 +491,7 @@ class ChessUI {
             button.className = `choice ${this.state.turn}-piece`;
             button.textContent = SYMBOLS[`${this.state.turn}-${move.promotion}`];
             button.title = `Promote to a ${move.promotion}`;
-            button.onclick = () => this.play(move);
+            button.onclick = () => this.attempt(move, { square: move.from });
             element.appendChild(button);
         }
     }

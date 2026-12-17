@@ -88,6 +88,18 @@ body {
     background-color: rgba(0, 0, 0, 0.2);
     border-radius: 50%;
 }
+/* A move that would leave your ruler capturable: a red dot, and a red edge on a
+   conversion button. Choosing it once shakes the piece instead of moving it. */
+.highlight.danger::after { background-color: rgba(205, 40, 30, 0.65); }
+.choice.danger { border-color: #d0453a; }
+.shake { display: inline-block; animation: shake 0.35s ease-in-out; }
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-12%); }
+    40% { transform: translateX(10%); }
+    60% { transform: translateX(-7%); }
+    80% { transform: translateX(4%); }
+}
 
 /* The players' columns, left of the board and as tall as it: the opponent's at the top,
    yours at the bottom (beside the board), and the conversion buttons in the outer
